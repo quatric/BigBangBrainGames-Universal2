@@ -91,5 +91,5 @@ What is in: the original board logic (ported unchanged apart from paths): 4 diff
 pencil marks, undo/redo history, hints (+5:00), wrong moves (+10:00), the original score formula, save/continue, best score.
 Original art (board, numerals, Sol and his expressions, buttons), original music and Sol's voice lines.
 What is not: the 3D space scene (asteroid, sun, lightning, fireworks), the options/highscore dialogs, Brain Usage meter,
-and the splash and title screens. The scene and mesh data of level0 are still unparsed. Untested: Intel (x86_64) build.
+and the splash and title screens. The scene and mesh data of level0 are still unparsed. The player is Universal 2 (x86_64 + arm64); both slices ran the self-play test to a solved puzzle (x86_64 under Rosetta).
 Score difficulty modifier (base per level + extras for options off) is my reconstruction, not the original dialog's values.
