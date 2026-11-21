@@ -121,12 +121,36 @@ def main(data, out):
             elif co["cls"] == 20:
                 node["camera"] = dict(fov=cv["field of view"], near=cv["near clip plane"], far=cv["far clip plane"], ortho=bool(cv["is ortho graphic"]),
                                       orthoSize=cv["orthographic size"], clear=cv["m_ClearFlags"], color=[cv["m_BackGroundColor"][k] for k in "rgba"])
+            elif co["cls"] == 26:   # particle renderer
+                node["materials"] = [export_material(*ptr(m)) if ptr(m) else None for m in cv["m_Materials"]["Array"]]
+                node["pr"] = dict(stretch=bool(cv["m_StretchParticles"]), maxSize=cv["m_MaxParticleSize"], tx=cv["UV Animation"]["x Tile"], ty=cv["UV Animation"]["y Tile"], cycles=cv["UV Animation"]["cycles"])
+            elif co["cls"] == 15:   # ellipsoid emitter
+                node["em"] = dict(emit=bool(cv["m_Emit"]), minSize=cv["minSize"], maxSize=cv["maxSize"], minEnergy=cv["minEnergy"], maxEnergy=cv["maxEnergy"],
+                                  minEmission=cv["minEmission"], maxEmission=cv["maxEmission"], world=[cv["worldVelocity"][k] for k in "xyz"], local=[cv["localVelocity"][k] for k in "xyz"],
+                                  rnd=[cv["rndVelocity"][k] for k in "xyz"], tangent=[cv["tangentVelocity"][k] for k in "xyz"], simWorld=bool(cv["Simulate in Worldspace?"]),
+                                  oneShot=bool(cv["m_OneShot"]), ellipsoid=[cv["m_Ellipsoid"][k] for k in "xyz"], minRange=cv["m_MinEmitterRange"])
+            elif co["cls"] == 12:   # particle animator
+                node["pa"] = dict(animColor=bool(cv["Does Animate Color?"]), colors=[cv["colorAnimation[%d]" % i]["rgba"] for i in range(5)],
+                                  sizeGrow=cv["sizeGrow"], rnd=[cv["rndForce"][k] for k in "xyz"], force=[cv["force"][k] for k in "xyz"], damping=cv["damping"],
+                                  autodestruct=bool(cv["autodestruct"]), rotAxis=[cv["localRotationAxis"][k] for k in "xyz"])
+            elif co["cls"] == 114:  # the few scenery scripts that move things
+                sp = ptr(cv["m_Script"], 0)
+                so, sv = get(*sp) if sp else (None, None)
+                cn = sv.get("m_ClassName") if sv else None
+                if cn == "ConstantRotation": node["spin"] = [cv["rotVector"][k] * cv["magnitude"] for k in "xyz"]
+                elif cn == "RandomRotationAtStart": node["randRot"] = [cv["axisToRandomize"], cv["randomizationAmount"]]
+                elif cn == "Jitter": node["jitter"] = [cv["speed"]] + [cv["range"][k] for k in "xyz"]
             elif co["cls"] == 108:
                 node["light"] = dict(type=cv["m_Type"], color=[cv["m_Color"][k] for k in "rgba"], range=cv["m_Range"], spot=cv["m_SpotAngle"], enabled=bool(cv["m_Enabled"]))
         node.setdefault("mesh", "")
         node.setdefault("materials", [])
         node["materials"] = [m or "" for m in node["materials"]]
         node.setdefault("enabled", True)
+        node["hasEm"] = "em" in node; node["hasPa"] = "pa" in node; node["hasPr"] = "pr" in node
+        node.setdefault("em", dict(emit=False, minSize=1, maxSize=1, minEnergy=1, maxEnergy=1, minEmission=0, maxEmission=0, world=[0]*3, local=[0]*3, rnd=[0]*3, tangent=[0]*3, simWorld=False, oneShot=False, ellipsoid=[0]*3, minRange=0))
+        node.setdefault("pa", dict(animColor=False, colors=[4294967295]*5, sizeGrow=0, rnd=[0]*3, force=[0]*3, damping=1, autodestruct=False, rotAxis=[0]*3))
+        node.setdefault("pr", dict(stretch=False, maxSize=0.25, tx=1, ty=1, cycles=1))
+        node["spin"] = node.get("spin", [0, 0, 0]); node["randRot"] = node.get("randRot", [0, 0]); node["jitter"] = node.get("jitter", [0, 0, 0, 0])
         node["hasCamera"] = "camera" in node; node["hasLight"] = "light" in node
         node.setdefault("camera", dict(fov=60, near=0.3, far=1000, ortho=False, orthoSize=5, clear=1, color=[0, 0, 0, 1]))
         node.setdefault("light", dict(type=2, color=[1, 1, 1, 1], range=10, spot=30, enabled=True))

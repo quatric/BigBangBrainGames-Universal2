@@ -54,6 +54,19 @@ namespace BigBangBrain
 				}
 				AssetDatabase.CreateAsset(m, path);
 			}
+			var psh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+			foreach (var kind in new[] { "ParticleAlpha", "ParticleAdd" })
+			{
+				var m = new Material(psh);
+				bool add = kind == "ParticleAdd";
+				m.SetFloat("_Surface", 1); m.SetFloat("_Blend", add ? 2 : 0);
+				m.SetFloat("_SrcBlend", add ? 1 : 5); m.SetFloat("_DstBlend", add ? 1 : 10);
+				m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", 0);
+				m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+				m.SetOverrideTag("RenderType", "Transparent");
+				m.renderQueue = 3000;
+				AssetDatabase.CreateAsset(m, "Assets/Resources/Common/" + kind + ".mat");
+			}
 			AssetDatabase.SaveAssets();
 		}
 

@@ -5,7 +5,7 @@ using UnityEngine;
 namespace BigBangBrain
 {
 	// Rebuilds the original 3D backdrop of a game from the data exported by tools/export_scene.py
-	// (hierarchy, meshes, materials, textures, camera, lights). Particles, GUI planes and characters are left to the 2D UI.
+	// (hierarchy, meshes, materials, textures, camera, lights). GUI planes and characters are left to the 2D UI.
 	public static class SceneImport
 	{
 		[Serializable] public class CameraData { public float fov, near, far, orthoSize; public bool ortho; public int clear; public float[] color; }
@@ -19,7 +19,13 @@ namespace BigBangBrain
 			public float[] pos, rot, scale;
 			public string[] materials;
 			public CameraData camera; public LightData light;
+			public bool hasEm, hasPa, hasPr;
+			public EmitterData em; public AnimatorData pa; public RendererData pr;
+			public float[] spin, randRot, jitter;
 		}
+		[Serializable] public class EmitterData { public bool emit, simWorld, oneShot; public float minSize, maxSize, minEnergy, maxEnergy, minEmission, maxEmission, minRange; public float[] world, local, rnd, tangent, ellipsoid; }
+		[Serializable] public class AnimatorData { public bool animColor, autodestruct; public long[] colors; public float sizeGrow, damping; public float[] rnd, force, rotAxis; }
+		[Serializable] public class RendererData { public bool stretch; public float maxSize, cycles; public int tx, ty; }
 		[Serializable] public class Mat { public string id, name, shaderName, texture; public float[] color, scale, offset; public bool alpha; }
 		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
@@ -39,6 +45,7 @@ namespace BigBangBrain
 			var matInfo = new Dictionary<string, Mat>();
 			foreach (var m in scene.materials) matInfo[m.id] = m;
 			var meshes = new Dictionary<string, Mesh>();
+			var pmats = new Dictionary<string, Material>();
 			var objs = new Dictionary<int, GameObject>();
 			foreach (var n in scene.nodes)
 			{
@@ -80,6 +87,14 @@ namespace BigBangBrain
 						}
 					}
 				}
+				if (n.hasEm && n.em.emit && n.materials.Length > 0 && matInfo.ContainsKey(n.materials[0] ?? "")) AddParticles(game, go, n, matInfo[n.materials[0]], pmats);
+				if (n.spin != null && (n.spin[0] != 0 || n.spin[1] != 0 || n.spin[2] != 0 || n.jitter[0] != 0 || n.randRot[1] != 0))
+				{
+					var mo = go.AddComponent<SceneMotion>();
+					mo.spin = new Vector3(n.spin[0], n.spin[1], n.spin[2]);
+					mo.randomAxis = (int)n.randRot[0]; mo.randomAmount = n.randRot[1];
+					mo.jitterSpeed = n.jitter[0]; mo.jitterRange = new Vector3(n.jitter[1], n.jitter[2], n.jitter[3]);
+				}
 				if (n.hasLight && n.light.enabled)
 				{
 					var l = go.AddComponent<Light>();
@@ -99,6 +114,81 @@ namespace BigBangBrain
 			}
 			foreach (var n in scene.nodes) objs[n.id].SetActive(n.active);
 			return root;
+		}
+
+		static Color Unpack(long v) { return new Color(((v >> 24) & 255) / 255f, ((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f); }
+
+		// Unity 1.x ellipsoid emitter + particle animator + renderer -> a legacy-equivalent ParticleSystem.
+		static void AddParticles(string game, GameObject go, Node n, Mat info, Dictionary<string, Material> cache)
+		{
+			var e = n.em; var a = n.pa;
+			string sh = (info.shaderName ?? "").ToLowerInvariant();
+			bool add = sh.Contains("add") || sh.Contains("bloom") || sh.Contains("glow");
+			string key = info.id + (add ? "A" : "B");
+			Material pm;
+			if (!cache.TryGetValue(key, out pm))
+			{
+				pm = new Material(Resources.Load<Material>("Common/" + (add ? "ParticleAdd" : "ParticleAlpha")));
+				pm.name = info.name;
+				bool dark = info.color[0] + info.color[1] + info.color[2] < 0.01f;   // black tint with tiny alpha: the original shader ignored it
+				var tint = dark ? new Color(1, 1, 1, 0.5f) : new Color(info.color[0], info.color[1], info.color[2], Mathf.Max(info.color[3], 0.25f));
+				pm.SetColor("_BaseColor", tint);
+				if (!string.IsNullOrEmpty(info.texture))
+				{
+					var tex = Resources.Load<Texture2D>(game + "/Scene/tex_" + info.texture);
+					if (tex != null) pm.SetTexture("_BaseMap", tex);
+				}
+				cache[key] = pm;
+			}
+			var ps = go.AddComponent<ParticleSystem>();
+			ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+			var main = ps.main;
+			main.loop = !e.oneShot; main.playOnAwake = true;
+			main.duration = 5f;
+			main.startLifetime = new ParticleSystem.MinMaxCurve(Mathf.Max(0.1f, e.minEnergy), Mathf.Max(0.1f, e.maxEnergy));
+			main.startSize = new ParticleSystem.MinMaxCurve(Mathf.Max(0.01f, e.minSize), Mathf.Max(0.01f, e.maxSize));
+			main.startSpeed = 0f;
+			main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.2832f);
+			main.simulationSpace = e.simWorld ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
+			main.maxParticles = 400;
+			main.prewarm = true;
+			var em = ps.emission; em.enabled = true;
+			em.rateOverTime = new ParticleSystem.MinMaxCurve(e.minEmission, e.maxEmission);
+			var shape = ps.shape; shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Sphere;
+			shape.radius = 1f; shape.scale = new Vector3(Mathf.Max(0.001f, e.ellipsoid[0]), Mathf.Max(0.001f, e.ellipsoid[1]), Mathf.Max(0.001f, e.ellipsoid[2]));
+			var vel = ps.velocityOverLifetime; vel.enabled = true; vel.space = ParticleSystemSimulationSpace.World;
+			vel.x = new ParticleSystem.MinMaxCurve(e.world[0] + e.local[0] - e.rnd[0], e.world[0] + e.local[0] + e.rnd[0]);
+			vel.y = new ParticleSystem.MinMaxCurve(e.world[1] + e.local[1] - e.rnd[1], e.world[1] + e.local[1] + e.rnd[1]);
+			vel.z = new ParticleSystem.MinMaxCurve(e.world[2] + e.local[2] - e.rnd[2], e.world[2] + e.local[2] + e.rnd[2]);
+			if (a.force[0] != 0 || a.force[1] != 0 || a.force[2] != 0)
+			{
+				var f = ps.forceOverLifetime; f.enabled = true; f.space = ParticleSystemSimulationSpace.World;
+				f.x = a.force[0]; f.y = a.force[1]; f.z = a.force[2];
+			}
+			if (a.damping < 1f)
+			{
+				var lim = ps.limitVelocityOverLifetime; lim.enabled = true; lim.limit = 0.0001f; lim.dampen = Mathf.Clamp01(1f - a.damping);
+			}
+			if (a.animColor && a.colors != null && a.colors.Length == 5)
+			{
+				var col = ps.colorOverLifetime; col.enabled = true;
+				var g = new Gradient();
+				var ck = new GradientColorKey[5]; var ak = new GradientAlphaKey[5];
+				for (int i = 0; i < 5; i++) { var c = Unpack(a.colors[i]); ck[i] = new GradientColorKey(c, i / 4f); ak[i] = new GradientAlphaKey(c.a, i / 4f); }
+				g.SetKeys(ck, ak);
+				col.color = g;
+			}
+			if (Mathf.Abs(a.sizeGrow) > 0.0001f)
+			{
+				var sz = ps.sizeOverLifetime; sz.enabled = true;
+				float end = Mathf.Clamp(1f + a.sizeGrow * 0.5f * (e.minEnergy + e.maxEnergy), 0.05f, 8f);
+				sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1, 1, end));
+			}
+			var r = go.GetComponent<ParticleSystemRenderer>();
+			r.sharedMaterial = pm;
+			r.renderMode = ParticleSystemRenderMode.Billboard;
+			r.maxParticleSize = Mathf.Max(0.05f, n.pr.maxSize) * 2f;
+			ps.Play();
 		}
 
 		static bool IsSkipped(Mat m)
