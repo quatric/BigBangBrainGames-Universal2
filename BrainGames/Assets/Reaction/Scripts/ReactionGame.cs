@@ -133,6 +133,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; }
+			var scene3d = SceneImport.Load("Reaction", cam);   // the original 3D backdrop, when its data has been imported
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
 			canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -146,7 +147,7 @@ namespace BigBangBrain
 			var g = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
 			for (int y = 0; y < 64; y++) g.SetPixel(0, y, Color.Lerp(new Color(0.04f, 0.01f, 0.03f), new Color(0.28f, 0.06f, 0.08f), y / 63f));
 			g.Apply();
-			Img(root, g, 0, 0, RefW, RefH, Color.white);
+			if (scene3d == null) Img(root, g, 0, 0, RefW, RefH, Color.white);
 			NewImage(root, BoardX - 6, BoardY - 6, BoardSize + 12, BoardSize + 12, new Color(0, 0, 0.05f, 0.7f)).raycastTarget = false;
 			Img(root, texBoard, BoardX, BoardY, BoardSize, BoardSize, new Color(1, 1, 1, 0.8f)).raycastTarget = false;
 			for (int r = 0; r < ReactionLogic.N; r++)

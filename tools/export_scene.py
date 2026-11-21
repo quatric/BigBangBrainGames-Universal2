@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Export the 3D scene of a Big Bang Brain Games app (level0 + sharedassets) for the Unity port.
+
+usage: export_scene.py <app Contents/Data dir> <out dir>
+Writes scene.json (hierarchy, camera, lights, renderers), meshes/<id>.json and textures/<id>.png.
+Only what level0 instantiates is exported: prefabs that scripts spawn later are skipped.
+"""
+import io, json, os, struct, sys
+sys.path.insert(0, os.path.dirname(__file__))
+from unity1 import Serialized
+from PIL import Image
+import extract_textures as et
+
+def main(data, out):
+    lv = Serialized(os.path.join(data, "level0"))
+    sh = Serialized(os.path.join(data, "sharedassets.assets"))
+    files = {0: (lv, {o["id"]: o for o in lv.objects}), 1: (sh, {o["id"]: o for o in sh.objects})}
+    cache = {}
+
+    def get(fid, pid):
+        if fid not in files or pid not in files[fid][1]: return None, None
+        key = (fid, pid)
+        if key not in cache:
+            ser, by = files[fid]
+            o = by[pid]
+            try: cache[key] = (o, ser.read(o)[0])
+            except Exception: cache[key] = (o, None)
+        return cache[key]
+
+    def ptr(p, ctx=0): return ((ctx if p["m_FileID"] == 0 else p["m_FileID"]), p["m_PathID"]) if p and p["m_PathID"] else None
+
+    os.makedirs(os.path.join(out, "meshes"), exist_ok=True)
+    os.makedirs(os.path.join(out, "textures"), exist_ok=True)
+    textures, meshes, materials = {}, {}, {}
+
+    def export_texture(fid, pid):
+        key = "%d_%d" % (fid, pid)
+        if key in textures: return key
+        o, v = get(fid, pid)
+        if not v: return None
+        if "m_TextureFormat" not in v: return None
+        w, h, fmt = v["m_Width"], v["m_Height"], v["m_TextureFormat"]
+        raw = v["image data"]
+        im = et.decode(raw, dict(w=w, h=h, fmt=fmt, data=0))
+        if im is None: return None
+        im.save(os.path.join(out, "textures", key + ".png"))
+        textures[key] = dict(name=v["m_Name"], alpha=fmt in (1, 2, 4, 5, 11, 12), w=w, h=h)
+        return key
+
+    def export_mesh(fid, pid):
+        key = "%d_%d" % (fid, pid)
+        if key in meshes: return key
+        o, v = get(fid, pid)
+        if not v: return None
+        verts = [c for p in v["m_Vertices"]["Array"] for c in (p["x"], p["y"], p["z"])]
+        uv = [c for p in v["m_UV"]["Array"] for c in (p["x"], p["y"])]
+        uv1 = [c for p in v["m_UV1"]["Array"] for c in (p["x"], p["y"])]
+        nrm = [c for t in v["m_TangentSpace"]["Array"] for c in (t["normal"]["x"], t["normal"]["y"], t["normal"]["z"])]
+        subs = []
+        lods = v["m_LODData"]["Array"]
+        for md in (lods[0]["m_MeshData"]["Array"] if lods else []):
+            tris = []
+            for f in md["faces"]["Array"]: tris += [f["v1"], f["v2"], f["v3"]]
+            strip = md["strips"]["Array"]   # one flat triangle strip (degenerate triangles join its parts)
+            for i in range(len(strip) - 2):
+                a, b, c = strip[i], strip[i + 1], strip[i + 2]
+                if a == b or b == c or a == c: continue
+                tris += [a, b, c] if i % 2 == 0 else [a, c, b]
+            subs.append(tris)
+        json.dump(dict(name=v["m_Name"], vertices=verts, uv=uv, uv1=uv1, normals=nrm, subs=[dict(tris=t) for t in subs]), open(os.path.join(out, "meshes", key + ".json"), "w"), separators=(",", ":"))
+        meshes[key] = v["m_Name"]
+        return key
+
+    def export_material(fid, pid):
+        key = "%d_%d" % (fid, pid)
+        if key in materials: return key
+        o, v = get(fid, pid)
+        if not v: return None
+        props = v["m_SavedProperties"]
+        col = {c["first"]["name"]: [c["second"][k] for k in "rgba"] for c in props["m_Colors"]["Array"]}
+        texs = {}; main = None; scale = [1, 1]; offset = [0, 0]
+        for t in props["m_TexEnvs"]["Array"]:
+            nm = t["first"]["name"]
+            p = ptr(t["second"]["m_Texture"], fid)
+            k = export_texture(*p) if p else None
+            if k: texs[nm] = k
+            if nm == "_MainTex" or (main is None and k):
+                main = k if k else main
+                scale = [t["second"]["m_Scale"]["x"], t["second"]["m_Scale"]["y"]]
+                offset = [t["second"]["m_Offset"]["x"], t["second"]["m_Offset"]["y"]]
+        shp = ptr(v["m_Shader"], fid)
+        so, sv = get(*shp) if shp else (None, None)
+        shname = sv["m_Name"] if sv and "m_Name" in sv else ""
+        materials[key] = dict(shaderName=shname, name=v["m_Name"], color=col.get("_Color", [1, 1, 1, 1]), texture=main, textures=texs, scale=scale, offset=offset,
+                              shader=list(shp) if shp else [0, 0], alpha=bool(main and textures[main]["alpha"]))
+        return key
+
+    # transforms by game object
+    tf = {}
+    for o in lv.objects:
+        if o["cls"] == 4:
+            v = lv.read(o)[0]; tf[v["m_GameObject"]["m_PathID"]] = (o["id"], v)
+    tf_owner = {t[0]: g for g, t in tf.items()}
+    nodes = []
+    for o in lv.objects:
+        if o["cls"] != 1: continue
+        g = lv.read(o)[0]
+        tid, t = tf[o["id"]]
+        node = dict(id=o["id"], name=g["m_Name"], active=bool(g["m_IsActive"]), layer=g["m_Layer"],
+                    parent=tf_owner.get(t["m_Father"]["m_PathID"], 0),
+                    pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"], scale=[t["m_LocalScale"][k] for k in "xyz"])
+        for c in g["m_Component"]["Array"]:
+            co, cv = get(0, c["second"]["m_PathID"])
+            if cv is None: continue
+            if co["cls"] == 33:
+                p = ptr(cv["m_Mesh"])
+                if p: node["mesh"] = export_mesh(*p)
+            elif co["cls"] == 23:
+                node["enabled"] = bool(cv["m_Enabled"])
+                node["materials"] = [export_material(*ptr(m)) if ptr(m) else None for m in cv["m_Materials"]["Array"]]
+            elif co["cls"] == 20:
+                node["camera"] = dict(fov=cv["field of view"], near=cv["near clip plane"], far=cv["far clip plane"], ortho=bool(cv["is ortho graphic"]),
+                                      orthoSize=cv["orthographic size"], clear=cv["m_ClearFlags"], color=[cv["m_BackGroundColor"][k] for k in "rgba"])
+            elif co["cls"] == 108:
+                node["light"] = dict(type=cv["m_Type"], color=[cv["m_Color"][k] for k in "rgba"], range=cv["m_Range"], spot=cv["m_SpotAngle"], enabled=bool(cv["m_Enabled"]))
+        node.setdefault("mesh", "")
+        node.setdefault("materials", [])
+        node["materials"] = [m or "" for m in node["materials"]]
+        node.setdefault("enabled", True)
+        node["hasCamera"] = "camera" in node; node["hasLight"] = "light" in node
+        node.setdefault("camera", dict(fov=60, near=0.3, far=1000, ortho=False, orthoSize=5, clear=1, color=[0, 0, 0, 1]))
+        node.setdefault("light", dict(type=2, color=[1, 1, 1, 1], range=10, spot=30, enabled=True))
+        nodes.append(node)
+    # lists, not dictionaries, so that Unity's JsonUtility can read the file
+    json.dump(dict(nodes=nodes,
+                   materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],
+                   textures=[dict(t, id=k) for k, t in textures.items()]),
+              open(os.path.join(out, "scene.json"), "w"))
+    print("%s: %d nodes, %d meshes, %d materials, %d textures" % (os.path.basename(os.path.dirname(os.path.dirname(data))), len(nodes), len(meshes), len(materials), len(textures)))
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

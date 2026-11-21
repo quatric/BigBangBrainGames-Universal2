@@ -67,6 +67,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; }
+			var scene3d = SceneImport.Load("Fallacy", cam);   // the original 3D backdrop, when its data has been imported
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
 			canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -80,8 +81,8 @@ namespace BigBangBrain
 			var g = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
 			for (int y = 0; y < 64; y++) g.SetPixel(0, y, Color.Lerp(new Color(0.03f, 0.05f, 0.18f), new Color(0.20f, 0.35f, 0.60f), y / 63f));
 			g.Apply();
-			Img(root, g, 0, 0, RefW, RefH, Color.white);
-			if (texSky != null) Img(root, texSky, 0, 600, RefW, 200, new Color(1, 1, 1, 0.5f));
+			if (scene3d == null) Img(root, g, 0, 0, RefW, RefH, Color.white);
+			if (texSky != null && scene3d == null) Img(root, texSky, 0, 600, RefW, 200, new Color(1, 1, 1, 0.5f));
 
 			Label(root, "FALLACY", 56, 40, 14, 400, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.4f));
 			titleText = Label(root, "", 26, 330, 28, 600, TextAnchor.MiddleLeft, new Color(0.85f, 0.92f, 1f));

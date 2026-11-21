@@ -33,6 +33,7 @@ namespace BigBangBrain
 		Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
 		int lastBackdrop = -1;
 		float cell;
+		GameObject nebula; Material nebulaMat;
 
 		void Awake()
 		{
@@ -71,6 +72,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; }
+			var scene3d = SceneImport.Load("Nova", cam);   // the original 3D backdrop, when its data has been imported
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
 			canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -82,7 +84,19 @@ namespace BigBangBrain
 			if (FindFirstObjectByType<EventSystem>() == null) new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
 			backdrop = Img(root, null, -100, -240, 1480, 1480, new Color(0.7f, 0.7f, 0.7f));   // a nebula, centred, dimmed
-			NewImage(root, 0, 0, RefW, RefH, new Color(0, 0, 0.05f, 0.35f)).raycastTarget = false;
+			if (scene3d != null)
+			{
+				backdrop.enabled = false;
+				// the original game puts its nebula on a plane far behind the moon
+				nebula = GameObject.CreatePrimitive(PrimitiveType.Quad);
+				Destroy(nebula.GetComponent<Collider>());
+				nebula.transform.SetParent(scene3d.transform, false);
+				nebula.transform.position = new Vector3(0, 0, 5400); nebula.transform.localScale = new Vector3(14000, 9000, 1);
+				nebulaMat = new Material(Resources.Load<Material>("Common/SceneOpaque"));
+				nebulaMat.SetColor("_BaseColor", new Color(0.8f, 0.8f, 0.8f));
+				nebula.GetComponent<MeshRenderer>().sharedMaterial = nebulaMat;
+			}
+			if (scene3d == null) NewImage(root, 0, 0, RefW, RefH, new Color(0, 0, 0.05f, 0.35f)).raycastTarget = false;
 			NewImage(root, BoardX - 8, BoardY - 8, BoardSize + 16, BoardSize + 16, new Color(0.02f, 0.03f, 0.10f, 0.85f)).raycastTarget = false;
 			boardRect = Img(root, null, BoardX, BoardY, BoardSize, BoardSize, new Color(0, 0, 0, 0)).rectTransform;
 			boardRect.GetComponent<RawImage>().raycastTarget = false;
@@ -123,6 +137,7 @@ namespace BigBangBrain
 			gameTime = 0; scored = false; flagCursor = unsureCursor = false;
 			int b; do { b = Random.Range(0, backdrops.Length); } while (backdrops.Length > 1 && b == lastBackdrop);
 			lastBackdrop = b; backdrop.texture = backdrops[b];
+			if (nebulaMat != null) nebulaMat.SetTexture("_BaseMap", backdrops[b]);
 			cell = BoardSize / logic.size;
 			for (int i = 0; i < tileImg.Length; i++) tileImg[i].enabled = false;
 			for (int r = 0; r < logic.size; r++)

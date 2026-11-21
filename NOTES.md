@@ -138,3 +138,12 @@ Course 12, level 6 has three w0 wormhole cells in the original data (the first o
 ## Status
 All six Big Bang Brain Games run as Unity 6 players (Universal 2: arm64 + x86_64): Sudoku, NovaSweeper, Remembrance, Echo, Fallacy, Reaction in `build/`.
 Each one was played by a scripted self-play run on both architectures; none was hand-played. The 3D scenes (level0) and mesh data are still unparsed in every game.
+
+## 3D scenes (all six games)
+The serialized files are fully typed after all: the last `metadata size` bytes hold type trees (node = type, name, size, index, isArray, version, flags, child count, as big-endian i32) and the
+object table (20-byte records: id, offset, size, type id, class id, script index). `tools/unity1.py` reads both files with those trees and parses every object exactly (checked against each object's size).
+`tools/export_scene.py <Data> <out>` turns level0 + sharedassets into scene.json (hierarchy, camera, lights, renderers), mesh JSON and texture PNGs; `tools/import_scenes.sh` copies them into each game's Resources;
+`SceneImport.cs` rebuilds the scene at run time (unlit/simple-lit URP materials from `Resources/Common`, made by the builder). Build order: extract, import_<game>.sh, export_scene.py, import_scenes.sh, build.
+In: scenery meshes with their textures, camera and lights: Nova's moon, nebula and mountains, Echo's planets on columns above the water, Fallacy's stone slabs, Reaction's asteroids, Sudoku's asteroids, Remembrance's moon and mountains.
+Not in: particle systems, GUI planes and the 3D characters (the 2D UI draws those), animations, the custom shaders (mapped to lit / alpha / additive by name), reflective water, per-game scripts that move scenery.
+The camera angle is the original's, so the 2D board overlays the scene rather than sitting in it.

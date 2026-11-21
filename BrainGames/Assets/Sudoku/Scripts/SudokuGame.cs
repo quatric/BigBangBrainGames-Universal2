@@ -78,6 +78,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.02f, 0.03f, 0.08f); cam.cullingMask = 0; }
+			var scene3d = SceneImport.Load("Sudoku", cam);   // the original 3D backdrop, when its data has been imported
 
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
@@ -95,7 +96,7 @@ namespace BigBangBrain
 			var g = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
 			for (int y = 0; y < 64; y++) { float t = y / 63f; g.SetPixel(0, y, Color.Lerp(new Color(0.01f, 0.01f, 0.04f), new Color(0.10f, 0.12f, 0.30f), t)); }
 			g.Apply();
-			Img(root, g, 0, 0, RefW, RefH, Color.white);
+			if (scene3d == null) Img(root, g, 0, 0, RefW, RefH, Color.white);
 
 			// board and its overlays
 			var board0 = Img(root, texBoard, BoardX, BoardY, BoardSize, BoardSize, Color.white);

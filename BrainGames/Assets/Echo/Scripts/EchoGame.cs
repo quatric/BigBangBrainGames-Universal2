@@ -103,6 +103,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; }
+			var scene3d = SceneImport.Load("Echo", cam);   // the original 3D backdrop, when its data has been imported
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
 			canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -116,8 +117,8 @@ namespace BigBangBrain
 			var g = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
 			for (int y = 0; y < 64; y++) g.SetPixel(0, y, Color.Lerp(new Color(0.02f, 0.03f, 0.12f), new Color(0.12f, 0.20f, 0.45f), y / 63f));
 			g.Apply();
-			Img(root, g, 0, 0, RefW, RefH, Color.white);
-			if (texSky != null) Img(root, texSky, 0, 600, RefW, 200, new Color(1, 1, 1, 0.55f));
+			if (scene3d == null) Img(root, g, 0, 0, RefW, RefH, Color.white);
+			if (texSky != null && scene3d == null) Img(root, texSky, 0, 600, RefW, 200, new Color(1, 1, 1, 0.55f));
 
 			for (int i = 0; i < 4; i++)
 			{
