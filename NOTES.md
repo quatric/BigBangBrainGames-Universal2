@@ -52,3 +52,13 @@ Decided: engine is Unity; ilspycmd installed (see Progress).
   UnityPy support for version 5 is unverified; a small custom reader may be needed.
 - level0 embeds a table of demo/licence serial keys plus "Remaining in Demo" and
   "Thank You!" strings: the port should drop the demo/licence screens.
+
+## Unity set up (done)
+- Unity Hub 4.0.1 (brew cask, /Volumes/SSD/larsen/Applications) cannot install editors;
+  the standalone Unity CLI 1.0.1 is at /Volumes/SSD/larsen/UnityCLI/bin/unity
+  (installer: unity.com/install.sh with UNITY_CLI_HOME and SHELL=/bin/sh to skip rc edits).
+- Editor 6000.3.29f1 (arm64) in /Volumes/SSD/larsen/UnityEditors (install path set there).
+- Terms accepted and Personal licence activated by the user.
+- Project: BrainGames/ (3D URP template, created with --no-cloud).
+- Disk: the SSD is nearly full (about 6 GB free). BrainGames/Library is regenerable
+  (`unity projects clean`).

@@ -2,3 +2,10 @@ game/
 src-dl/
 tools/ilspy/
 .DS_Store
+BrainGames/Library/
+BrainGames/Logs/
+BrainGames/Temp/
+BrainGames/UserSettings/
+BrainGames/obj/
+BrainGames/*.csproj
+BrainGames/*.sln
