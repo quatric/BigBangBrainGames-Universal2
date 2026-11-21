@@ -45,3 +45,10 @@ Decided: engine is Unity; ilspycmd installed (see Progress).
 2. Parse level0/sharedassets.assets (Unity 1.x format) for scenes, meshes, textures, audio.
 3. Port the decompiled scripts to the current Unity API (GUITexture/GUIText/legacy
    animation and particles are gone).
+
+## Asset format (first look)
+- level0, mainData, sharedassets.assets are Unity serialized files, big-endian, format
+  version 5 (word at offset 8) followed by an object table (id, offset, class id).
+  UnityPy support for version 5 is unverified; a small custom reader may be needed.
+- level0 embeds a table of demo/licence serial keys plus "Remaining in Demo" and
+  "Thank You!" strings: the port should drop the demo/licence screens.
