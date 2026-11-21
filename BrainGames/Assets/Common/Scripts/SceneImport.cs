@@ -27,7 +27,12 @@ namespace BigBangBrain
 		[Serializable] public class AnimatorData { public bool animColor, autodestruct; public long[] colors; public float sizeGrow, damping; public float[] rnd, force, rotAxis; }
 		[Serializable] public class RendererData { public bool stretch; public float maxSize, cycles; public int tx, ty; }
 		[Serializable] public class Mat { public string id, name, shaderName, texture; public float[] color, scale, offset; public bool alpha; }
-		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; }
+		[Serializable] public class PetriClip { public string name; public float[] times, xs, ys; }
+		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax; public float[] color; public PetriClip[] clips; }
+		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale; public string[] materials; }
+		[Serializable] public class SharkData { public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
+		[Serializable] public class Extras { public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; }
+		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; public Extras extras; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
 		[Serializable] public class SubMesh { public int[] tris; }
 		[Serializable] class MeshRaw { public float[] vertices, uv, uv1, normals; }
@@ -113,6 +118,38 @@ namespace BigBangBrain
 				}
 			}
 			foreach (var n in scene.nodes) objs[n.id].SetActive(n.active);
+			if (scene.extras != null && (scene.extras.hasPetri || scene.extras.hasShark))
+			{
+				var ex = root.AddComponent<SceneExtras>();
+				if (scene.extras.hasPetri)
+				{
+					var pd = scene.extras.petri;
+					ex.petri = pd; ex.petriTexture = Resources.Load<Texture2D>(game + "/Scene/tex_" + pd.texture);
+				}
+				if (scene.extras.hasShark)
+				{
+					var fin = new GameObject("SharkFinPrefab"); fin.transform.SetParent(root.transform, false); fin.SetActive(false);
+					var by = new Dictionary<int, GameObject>();
+					foreach (var sn in scene.extras.shark.nodes)
+					{
+						var g = new GameObject(sn.name); by[sn.id] = g;
+						g.transform.SetParent(sn.parent != 0 && by.ContainsKey(sn.parent) ? by[sn.parent].transform : fin.transform, false);
+						g.transform.localPosition = new Vector3(sn.pos[0], sn.pos[1], sn.pos[2]);
+						g.transform.localRotation = new Quaternion(sn.rot[0], sn.rot[1], sn.rot[2], sn.rot[3]);
+						g.transform.localScale = new Vector3(sn.scale[0], sn.scale[1], sn.scale[2]);
+						var mesh = string.IsNullOrEmpty(sn.mesh) ? null : GetMesh(game, sn.mesh, meshes);
+						if (mesh == null) continue;
+						g.AddComponent<MeshFilter>().sharedMesh = mesh;
+						var list = new List<Material>();
+						foreach (var key in sn.materials) { Mat info; matInfo.TryGetValue(key ?? "", out info); list.Add(GetMaterial(game, key, info, mats)); }
+						if (list.Count == 0) list.Add(GetMaterial(game, null, null, mats));
+						while (list.Count < mesh.subMeshCount) list.Add(list[list.Count - 1]);
+						if (list.Count > mesh.subMeshCount) list.RemoveRange(mesh.subMeshCount, list.Count - mesh.subMeshCount);
+						g.AddComponent<MeshRenderer>().sharedMaterials = list.ToArray();
+					}
+					ex.sharkPrefab = fin; ex.shark = scene.extras.shark;
+				}
+			}
 			return root;
 		}
 

@@ -149,3 +149,9 @@ Particles and motion (added later): the exporter also writes each ellipsoid emit
 The animation clips in level0 only move the 3D characters (peek-ins), so they stay out; scenery has no clips.
 Not in: GUI planes and the 3D characters (the 2D UI draws those), lightning bolts, particle emitters that start switched off (script-triggered), the custom shaders (mapped to lit / alpha / additive by name), reflective water, per-game scripts that move scenery.
 The camera angle is the original's, so the 2D board overlays the scene rather than sitting in it.
+
+## Hidden visitors (the "3D characters")
+There are no skinned or rigged character models in any of the six games: the characters (Sol, Athena and the others) are 2D sprite animations, already ported. The 3D things that behave like characters are two easter eggs from the shared scripts:
+the pet duck (script `Petri`: a GUITexture that peeks in along one of three position clips, first after 100-1000 s, then every 600-1000 s, or when "petri" is typed) and the shark fin (script `Shark`, Echo and Fallacy only: a fin mesh that crosses the water at about 20 units a second,
+after 100-1000 s then every 200-500 s, or when "sharkysnark" is typed, at most 10 at once). `export_scene.py` writes both into `extras` of scene.json, `SceneExtras.cs` plays them. Test hook: `BBB_EXTRAS=petri|shark` shows one at start.
+Not ported: the Cookie / Donut / Taco / Flower props (spinning 3D meshes that fly in on a "React" message) because the buttons that send that message are in menus these ports do not have, the duck's sounds and the characters' `Duck1`..`Duck5` animations.

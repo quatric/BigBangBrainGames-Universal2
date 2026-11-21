@@ -97,6 +97,7 @@ def main(data, out):
 
     # transforms by game object
     tf = {}
+    lv_by = files[0][1]
     for o in lv.objects:
         if o["cls"] == 4:
             v = lv.read(o)[0]; tf[v["m_GameObject"]["m_PathID"]] = (o["id"], v)
@@ -155,8 +156,57 @@ def main(data, out):
         node.setdefault("camera", dict(fov=60, near=0.3, far=1000, ortho=False, orthoSize=5, clear=1, color=[0, 0, 0, 1]))
         node.setdefault("light", dict(type=2, color=[1, 1, 1, 1], range=10, spot=30, enabled=True))
         nodes.append(node)
+    # easter-egg characters: the Petri peek-in (a GUITexture animated by clips) and the shark fin (Echo, Fallacy)
+    extras = dict(hasPetri=False, hasShark=False, petri=dict(texture="", sx=0, sy=0, color=[1, 1, 1, 1], delayMin=100, delayMax=1000, clips=[]),
+                  shark=dict(delayMin=100, delayMax=1000, freqMin=200, freqMax=500, nodes=[]))
+    clipcache = {}
+    def read_clip(fid, pid):
+        o, v = get(fid, pid)
+        if not v or "m_PositionCurves" not in v: return None
+        keys = v["m_PositionCurves"]["Array"][0]["curve"]["m_Curve"]["Array"] if v["m_PositionCurves"]["Array"] else []
+        return dict(name=v["m_Name"], times=[k["time"] for k in keys], xs=[k["value"]["x"] for k in keys], ys=[k["value"]["y"] for k in keys])
+    for o in lv.objects:
+        if o["cls"] != 114: continue
+        v = lv.read(o)[0]
+        sp = ptr(v["m_Script"], 0)
+        so, sv = get(*sp) if sp else (None, None)
+        cn = sv.get("m_ClassName") if sv else None
+        if cn == "Petri":
+            gid = v["m_GameObject"]["m_PathID"]
+            gt = tf[gid][1]
+            tex = None
+            for c in lv.read(lv_by[gid])[0]["m_Component"]["Array"]:
+                co, cv = get(0, c["second"]["m_PathID"])
+                if co and co["cls"] == 131 and cv["m_Texture"]["m_PathID"]:
+                    tex = export_texture(*ptr(cv["m_Texture"], 0)); col = [cv["m_Color"][k] for k in "rgba"]
+            if not tex: continue
+            clips = [read_clip(*ptr(a, 0)) for a in v["animations"]["Array"]]
+            extras["hasPetri"] = True
+            extras["petri"] = dict(texture=tex, sx=gt["m_LocalScale"]["x"], sy=gt["m_LocalScale"]["y"], px=gt["m_LocalPosition"]["x"], py=gt["m_LocalPosition"]["y"], color=col,
+                                   delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], clips=[c for c in clips if c])
+        elif cn == "Shark":
+            fin = ptr(v["sharkFinPrefab"], 0)
+            if not fin: continue
+            fo, ft = get(*fin)
+            nodes_ = []
+            def walk(tfid, pid, parent):
+                _, t = get(tfid, pid)
+                g = sh.read(files[1][1][t["m_GameObject"]["m_PathID"]])[0]
+                nd = dict(id=pid + 5000000, name=g["m_Name"], parent=parent, pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
+                          scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[])
+                for c in g["m_Component"]["Array"]:
+                    co, cv = get(1, c["second"]["m_PathID"])
+                    if cv is None: continue
+                    if co["cls"] == 33 and ptr(cv["m_Mesh"], 1): nd["mesh"] = export_mesh(*ptr(cv["m_Mesh"], 1))
+                    elif co["cls"] == 23: nd["materials"] = [export_material(*ptr(m, 1)) or "" for m in cv["m_Materials"]["Array"]]
+                nodes_.append(nd)
+                for ch in t["m_Children"]["Array"]: walk(1, ch["m_PathID"], nd["id"])
+            walk(1, fin[1], 0)
+            extras["hasShark"] = True
+            extras["shark"] = dict(delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], freqMin=v["frequency"]["min"], freqMax=v["frequency"]["max"], nodes=nodes_,
+                                   startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
-    json.dump(dict(nodes=nodes,
+    json.dump(dict(nodes=nodes, extras=extras,
                    materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],
                    textures=[dict(t, id=k) for k, t in textures.items()]),
               open(os.path.join(out, "scene.json"), "w"))
