@@ -28,6 +28,7 @@ namespace BigBangBrain
 	public static class GameBuilder
 	{
 		public static void BuildSudoku() { Build("Sudoku", "Big Bang Sudoku", typeof(SudokuGame), "puzzles"); }
+		public static void BuildReaction() { Build("Reaction", "Big Bang Reaction", typeof(ReactionGame), "reaction"); }
 		public static void BuildFallacy() { Build("Fallacy", "Big Bang Fallacy", typeof(FallacyGame), "fallacy"); }
 		public static void BuildNovaSweeper() { Build("Nova", "Big Bang NovaSweeper", typeof(NovaSweeperGame)); }
 		public static void BuildEcho() { Build("Echo", "Big Bang Echo", typeof(EchoGame)); }
@@ -99,7 +100,7 @@ namespace BigBangBrain
 	{
 		void OnPreprocessTexture()
 		{
-			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/") && !assetPath.Contains("/Resources/Remembrance/Textures/") && !assetPath.Contains("/Resources/Echo/Textures/") && !assetPath.Contains("/Resources/Fallacy/Textures/")) return;
+			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/") && !assetPath.Contains("/Resources/Remembrance/Textures/") && !assetPath.Contains("/Resources/Echo/Textures/") && !assetPath.Contains("/Resources/Fallacy/Textures/") && !assetPath.Contains("/Resources/Reaction/Textures/")) return;
 			var ti = (TextureImporter)assetImporter;
 			ti.alphaIsTransparency = true;
 			ti.isReadable = assetPath.Contains("/Resources/Echo/Textures/");   // Echo wraps its planet maps onto spheres in code

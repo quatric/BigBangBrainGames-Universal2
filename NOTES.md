@@ -124,3 +124,17 @@ Tests: `tools/test/FallacyTest` (8 checks, set FALLACY_ROOT to the XML folder). 
 In: the original data and rules: 20 quizzes of 8 questions, 9 fallacies with their descriptions (the guide), 27 silly questions, one silly question at a random position (worth nothing),
 4 choices with the right one in a random slot, +10,000 per right answer, verdict above 70 percent / above 30 percent, Wisdom and her voice lines, the whale on the silly question.
 Out: the 3D scene, the fireworks and night fade, dialogs, the brain-usage meter.
+
+## Reaction: playable (Unity 6, Universal 2)
+Same pipeline plus the course files: extract into extracted/react, `sh tools/import_reaction.sh` (copies the original `reaction/courses` into StreamingAssets),
+build with `-executeMethod BigBangBrain.GameBuilder.BuildReaction`. Tests: `tools/test/ReactionTest` (10 checks, set REACTION_ROOT to the courses folder).
+Self-play: `REACTION_SHOT=<prefix> REACTION_AUTOPLAY=1 REACTION_FAST=0.3` solves the tutorial course with a breadth-first solver (45 shots against a par of 76; arm64 and x86_64).
+In: all 16 courses / 144 levels (8x8 text files, two characters per cell), the original piece scripts (balls 1-4 grow per hit and burst into four drops, arrows, mirror, diagonal mirrors,
+antiparticles, exploders, wormholes), shots / par / eagle-birdie scoring and the original course score formula, retry costs one shot, Sol and his tutorial voice lines.
+Reconstructed (the scene that defines them is not decoded): cell tokens (b antiparticle, d/u/l/r arrows, m mirror, mR '/' and mL '\' diagonals, e exploder, wN wormhole), the ball chain (size 4 bursts on the next hit),
+drops flying one cell per tick and vanishing at the board edge. With these rules the shortest solution is always at or under the level's par.
+Course 12, level 6 has three w0 wormhole cells in the original data (the first other one found is used). Out: 3D scene, particles, dialogs, brain-usage meter.
+
+## Status
+All six Big Bang Brain Games run as Unity 6 players (Universal 2: arm64 + x86_64): Sudoku, NovaSweeper, Remembrance, Echo, Fallacy, Reaction in `build/`.
+Each one was played by a scripted self-play run on both architectures; none was hand-played. The 3D scenes (level0) and mesh data are still unparsed in every game.

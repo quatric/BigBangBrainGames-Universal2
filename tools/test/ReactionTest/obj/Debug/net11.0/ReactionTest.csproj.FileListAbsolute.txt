@@ -1,0 +1,16 @@
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest.deps.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest.runtimeconfig.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest.runtimeconfig.dev.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/bin/Debug/net11.0/ReactionTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.GeneratedMSBuildEditorConfig.editorconfig
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.AssemblyInfoInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.AssemblyInfo.cs
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.csproj.CoreCompileInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/refint/ReactionTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ReactionTest.genruntimeconfig.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/ref/ReactionTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/ReactionTest/obj/Debug/net11.0/Reaction.7BA1FD02.Up2Date
