@@ -5,7 +5,7 @@ usage: export_scene.py <app Contents/Data dir> <out dir>
 Writes scene.json (hierarchy, camera, lights, renderers), meshes/<id>.json and textures/<id>.png.
 Only what level0 instantiates is exported: prefabs that scripts spawn later are skipped.
 """
-import io, json, os, struct, sys
+import io, json, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from unity1 import Serialized
 from PIL import Image
@@ -180,6 +180,26 @@ def main(data, out):
             for ch in t["m_Children"]["Array"]: walk(ch["m_PathID"], nd["id"])
         walk(root_tpid, 0)
         return out
+    audio = {}
+    def export_audio(p_):
+        """Write the Ogg stream of an AudioClip the scripts reference; returns its file stem."""
+        q = ptr(p_, 1) if p_ else None
+        if not q: return ""
+        o, v = get(*q)
+        if not v or "audio data" not in v or not bytes(v["audio data"]).startswith(b"OggS"): return ""
+        stem = re.sub(r"[^A-Za-z0-9_-]+", "_", v["m_Name"]).strip("_") or "clip%d" % q[1]
+        if stem not in audio:
+            os.makedirs(os.path.join(out, "audio"), exist_ok=True)
+            open(os.path.join(out, "audio", stem + ".ogg"), "wb").write(bytes(v["audio data"]))
+            audio[stem] = 1
+        return stem
+    def crumb(c):
+        return (export_audio(c["clip"]), c["volume"]) if c and "clip" in c else ("", 1.0)
+    def source_clip(gid):
+        for c in lv.read(lv_by[gid])[0]["m_Component"]["Array"]:
+            co, cv = get(0, c["second"]["m_PathID"])
+            if co and co["cls"] == 82: return export_audio(cv["m_audioClip"]), cv["m_Volume"]
+        return "", 1.0
     clipcache = {}
     def read_clip(fid, pid):
         o, v = get(fid, pid)
@@ -204,14 +224,15 @@ def main(data, out):
             clips = [read_clip(*ptr(a, 0)) for a in v["animations"]["Array"]]
             extras["hasPetri"] = True
             extras["petri"] = dict(texture=tex, sx=gt["m_LocalScale"]["x"], sy=gt["m_LocalScale"]["y"], px=gt["m_LocalPosition"]["x"], py=gt["m_LocalPosition"]["y"], color=col,
-                                   delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], clips=[c for c in clips if c])
+                                   delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], clips=[c for c in clips if c],
+                                   sounds=[x for x in (export_audio(a) for a in v["sounds"]["Array"]) if x], soundDelays=list(v["delaysToPlaySounds"]["Array"]), soundVol=source_clip(gid)[1])
         elif cn == "Shark":
             fin = ptr(v["sharkFinPrefab"], 0)
             if not fin: continue
             fo, ft = get(*fin)
             extras["hasShark"] = True
             extras["shark"] = dict(delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], freqMin=v["frequency"]["min"], freqMax=v["frequency"]["max"], nodes=walk_prefab(fin[1]),
-                                   startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
+                                   crumb=crumb(v.get("crumb"))[0], crumbVol=crumb(v.get("crumb"))[1], startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
         elif cn in ("Cookie", "Flower", "SoundAndInstantiateResponder"):
             gid = v["m_GameObject"]["m_PathID"]
             pf = ptr(v.get("cookiePrefab") or v.get("flowerPrefab") or v["prefab"], 0)
@@ -233,6 +254,10 @@ def main(data, out):
             egg = dict(kind={"Cookie": "cookie", "Flower": "flower"}.get(cn, "donut"), ox=hb["circularButtonOrigin"]["x"], oy=hb["circularButtonOrigin"]["y"], radius=hb["circularButtonRadius"],
                        hoverDelay=hb["hoverDelayUntilActivate"], nodes=walk_prefab(troot), spawn=node_of(v.get("cookieSpawn") or v.get("flowerSpawn")), goal=node_of(v.get("cookieGoal")),
                        parent=node_of(v.get("parentToBe")), flyTime=v.get("flyTime", 0), delayUntilEffect=v.get("delayUntilEffectWorks", 0), turnOff=v.get("delayUntilTurnOffWorks", 0))
+            if cn == "Cookie": a, b = crumb(v.get("activateCrumb")), crumb(v.get("deactivateCrumb"))
+            elif cn == "Flower": a, b = crumb(v.get("growCrumb")), crumb(v.get("shrinkCrumb"))
+            else: a, b = source_clip(gid), ("", 1.0)
+            egg.update(snd1=a[0], vol1=a[1], snd2=b[0], vol2=b[1])
             extras["eggs"].append(egg)
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
     json.dump(dict(nodes=nodes, extras=extras,

@@ -28,10 +28,10 @@ namespace BigBangBrain
 		[Serializable] public class RendererData { public bool stretch; public float maxSize, cycles; public int tx, ty; }
 		[Serializable] public class Mat { public string id, name, shaderName, texture; public float[] color, scale, offset; public bool alpha; }
 		[Serializable] public class PetriClip { public string name; public float[] times, xs, ys; }
-		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax; public float[] color; public PetriClip[] clips; }
+		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax, soundVol; public float[] color, soundDelays; public string[] sounds; public PetriClip[] clips; }
 		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale, spin, initVel, force; public string[] materials; public bool hasBody, gravity; public float drag, mass; }
-		[Serializable] public class SharkData { public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
-		[Serializable] public class EggData { public string kind; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
+		[Serializable] public class SharkData { public string crumb; public float crumbVol; public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
+		[Serializable] public class EggData { public string kind, snd1, snd2; public float vol1, vol2; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
 		[Serializable] public class Extras { public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; }
 		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; public Extras extras; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
@@ -125,18 +125,18 @@ namespace BigBangBrain
 				if (scene.extras.hasPetri)
 				{
 					var pd = scene.extras.petri;
-					ex.petri = pd; ex.petriTexture = Resources.Load<Texture2D>(game + "/Scene/tex_" + pd.texture);
+					ex.game = game; ex.petri = pd; ex.petriTexture = Resources.Load<Texture2D>(game + "/Scene/tex_" + pd.texture);
 				}
 				if (scene.extras.hasShark)
 				{
 					var fin = BuildPrefab(game, "SharkFinPrefab", scene.extras.shark.nodes, root.transform, meshes, matInfo, mats);
-					ex.sharkPrefab = fin; ex.shark = scene.extras.shark;
+					ex.game = game; ex.sharkPrefab = fin; ex.shark = scene.extras.shark;
 				}
 			}
 			if (scene.extras != null && scene.extras.eggs != null && scene.extras.eggs.Length > 0)
 			{
 				var ex = root.GetComponent<SceneExtras>() ?? root.AddComponent<SceneExtras>();
-				ex.eggs = scene.extras.eggs; ex.sceneObjs = objs; ex.eggPrefabs = new GameObject[scene.extras.eggs.Length];
+				ex.game = game; ex.eggs = scene.extras.eggs; ex.sceneObjs = objs; ex.eggPrefabs = new GameObject[scene.extras.eggs.Length];
 				for (int i = 0; i < scene.extras.eggs.Length; i++)
 					ex.eggPrefabs[i] = BuildPrefab(game, "Egg_" + scene.extras.eggs[i].kind, scene.extras.eggs[i].nodes, root.transform, meshes, matInfo, mats);
 			}

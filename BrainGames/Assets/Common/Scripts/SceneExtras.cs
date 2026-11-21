@@ -12,7 +12,20 @@ namespace BigBangBrain
 		public SceneImport.SharkData shark; public GameObject sharkPrefab;
 		public SceneImport.EggData[] eggs; public GameObject[] eggPrefabs; public System.Collections.Generic.Dictionary<int, GameObject> sceneObjs;
 		float[] hover; bool[] fired; GameObject[] eggLive; float born; float[] cookieOffUntil;
+		public string game;
 		string typed = "";
+		AudioSource src;
+		// plays one of the original's clips (exported next to the scene as snd_<name>)
+		void Say(string clip, float vol)
+		{
+			if (string.IsNullOrEmpty(clip)) return;
+			var c = Resources.Load<AudioClip>(game + "/Scene/snd_" + clip);
+			if (c == null) return;
+			if (src == null) { src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0f; src.playOnAwake = false; }
+			src.PlayOneShot(c, vol);
+			if (dbg) Debug.Log("SOUND " + clip + " vol=" + vol);
+		}
+
 		int fins; bool duckBusy; bool dbg = System.Environment.GetEnvironmentVariable("BBB_EXTRAS") != null;
 		Canvas canvas; RectTransform duck;
 
@@ -52,6 +65,12 @@ namespace BigBangBrain
 			while (true) { yield return PlayPetri(); yield return new WaitForSeconds(Random.Range(600f, 1000f)); }
 		}
 
+		IEnumerator QuackAfter(float d)
+		{
+			yield return new WaitForSeconds(d);
+			Say(petri.sounds[Random.Range(0, petri.sounds.Length)], petri.soundVol);
+		}
+
 		IEnumerator PlayPetri()
 		{
 			if (duckBusy || petri.clips == null || petri.clips.Length == 0) yield break;
@@ -67,6 +86,12 @@ namespace BigBangBrain
 				duck.anchorMin = duck.anchorMax = Vector2.zero; duck.pivot = new Vector2(0.5f, 0.5f);
 			}
 			var clip = petri.clips[Random.Range(0, petri.clips.Length)];
+			if (petri.sounds != null && petri.sounds.Length > 0)
+			{
+				int ci = System.Array.FindIndex(petri.clips, c => c == clip);
+				float d = petri.soundDelays != null && ci >= 0 && ci < petri.soundDelays.Length ? petri.soundDelays[ci] : 0f;
+				StartCoroutine(QuackAfter(d));
+			}
 			float end = clip.times[clip.times.Length - 1], t = 0f;
 			duck.gameObject.SetActive(true);
 			while (t <= end)
@@ -105,6 +130,7 @@ namespace BigBangBrain
 			f.transform.localPosition = new Vector3(shark.startX, shark.startY, shark.startZ + Random.Range(-40f, 40f));
 			f.transform.localScale = Vector3.one * (1f + Random.Range(-0.3f, 0.3f));
 			f.SetActive(true);
+			Say(shark.crumb, shark.crumbVol);
 			// the original pushed it with a constant force of -200 against a drag of 10: it settles at about 20 units a second
 			float v = 0f;
 			while (f.transform.position.x > -300f)
@@ -162,7 +188,7 @@ namespace BigBangBrain
 				var inst = Spawn(i); eggLive[i] = inst;
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation; t.localScale = sp.lossyScale;
-				cookieOffUntil[i] = Time.time + e.turnOff;
+				cookieOffUntil[i] = Time.time + e.turnOff; Say(e.snd1, e.vol1);
 				float k = 0f;
 				Vector3 p0 = sp.position, p1 = goal.position; Quaternion r0 = sp.rotation, r1 = goal.rotation;
 				while (k < 1f && t != null)
@@ -179,7 +205,7 @@ namespace BigBangBrain
 				// hovering again lets it drop away
 				var t = eggLive[i].transform.GetChild(0);
 				var rb = t.gameObject.AddComponent<Rigidbody>(); rb.useGravity = true; rb.linearVelocity = Vector3.down * 20f;
-				var go = eggLive[i]; eggLive[i] = null;
+				var go = eggLive[i]; eggLive[i] = null; Say(e.snd2, e.vol2);
 				Destroy(go, 4f);
 			}
 		}
@@ -195,6 +221,7 @@ namespace BigBangBrain
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation;
 				if (par != null) t.SetParent(par, true);
+				Say(e.snd1, e.vol1);
 				float k = 0f;
 				Vector3 end = par != null ? Vector3.one : sp.lossyScale;
 				t.localScale = Vector3.one * 0.0001f;
@@ -207,7 +234,7 @@ namespace BigBangBrain
 			}
 			else
 			{
-				var go = eggLive[i]; eggLive[i] = null;
+				var go = eggLive[i]; eggLive[i] = null; Say(e.snd2, e.vol2);
 				var t = go.transform.GetChild(0);
 				Vector3 from = t.localScale; float k = 0f;
 				while (k < 1f && t != null)
@@ -223,7 +250,7 @@ namespace BigBangBrain
 		IEnumerator Donut(int i)
 		{
 			var e = eggs[i];
-			var inst = Spawn(i); eggLive[i] = inst;
+			var inst = Spawn(i); eggLive[i] = inst; Say(e.snd1, e.vol1);
 			SceneImport.SharkNode body = null;
 			foreach (var n in e.nodes) if (n.hasBody) body = n;
 			if (body != null)
