@@ -86,7 +86,7 @@ namespace BigBangBrain
 			var scaler = canvasGo.GetComponent<CanvasScaler>();
 			scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
 			scaler.referenceResolution = new Vector2(RefW, RefH);
-			scaler.matchWidthOrHeight = 0.5f;
+			scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // the whole layout always fits
 			var root = (RectTransform)canvasGo.transform;
 			if (FindFirstObjectByType<EventSystem>() == null)
 				new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -123,10 +123,10 @@ namespace BigBangBrain
 			Label(root, "SUDOKU", 54, 760, 24, 480, TextAnchor.MiddleLeft, new Color(1f, 0.62f, 0.2f));
 			timeText = Label(root, "Time: 00:00:00", 28, 760, 90, 480, TextAnchor.MiddleLeft, Color.white);
 			infoText = Label(root, "", 22, 760, 125, 480, TextAnchor.MiddleLeft, new Color(0.7f, 0.85f, 1f));
-			sol = Img(root, texSolNorm, 930, 150, 300, 300, Color.white);
+			sol = Img(root, texSolNorm, 970, 140, 240, 240, Color.white);
 			solSays = Label(root, "", 24, 750, 210, 190, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 
-			float by = 470f;
+			float by = 392f;
 			var labels = new List<Text>();
 			Button(root, 760, by, 230, "New Game", NewGame);
 			levelText = Button(root, 1000, by, 230, "Easy", CycleLevel);
@@ -141,17 +141,17 @@ namespace BigBangBrain
 			for (int n = 1; n <= 9; n++)
 			{
 				int d = n;
-				float px = 760 + ((n - 1) % 3) * 80, py = by + 190 + ((n - 1) / 3) * 66;
-				var b = Img(root, texButton, px, py, 72, 60, new Color(0.8f, 0.9f, 1f));
+				float px = 760 + ((n - 1) % 3) * 80, py = by + 188 + ((n - 1) / 3) * 58;
+				var b = Img(root, texButton, px, py, 72, 52, new Color(0.8f, 0.9f, 1f));
 				var btn = b.gameObject.AddComponent<UnityEngine.UI.Button>();
 				btn.targetGraphic = b;
 				btn.onClick.AddListener(() => Place(d));
-				var n1 = Img(root, texNumbers, px + 14, py + 4, 44, 52, Color.white);
+				var n1 = Img(root, texNumbers, px + 14, py + 2, 44, 48, Color.white);
 				n1.uvRect = AtlasRect(n); n1.raycastTarget = false;
 			}
-			bannerText = Label(root, "", 44, 60, 40, 650, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.3f));
+			bannerText = Label(root, "", 40, 60, 40, 648, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.3f));
 			Label(root, "Click a cell, then press 1-9.  Shift = pencil mark.  Arrows move.  Cmd/Ctrl+Z undo, +Shift redo.  H hint.",
-				16, 60, 765, 1160, TextAnchor.MiddleLeft, new Color(0.6f, 0.7f, 0.9f));
+				15, 60, 774, 1160, TextAnchor.MiddleLeft, new Color(0.6f, 0.7f, 0.9f));
 		}
 
 		Rect AtlasRect(int d)
@@ -326,8 +326,8 @@ namespace BigBangBrain
 			bool record = score > best;
 			if (record) PlayerPrefs.SetInt("SudokuBestScore", score);
 			PlayerPrefs.SetInt("SudokuSavedAvailable", 0);
-			bannerText.text = "Solved! Score " + score + (record ? "  (new best)" : "");
-			infoText.text = "Best: " + PlayerPrefs.GetInt("SudokuBestScore", 0);
+			bannerText.text = "Solved!  Score " + score;
+			infoText.text = (record ? "New best!  " : "Best: ") + PlayerPrefs.GetInt("SudokuBestScore", 0);
 			SetSol(texSolHappy, "You did it!", 6f);
 			PlayClip("crowdyay3_stereo"); PlayClip("ethereal_chimes");
 			Refresh();

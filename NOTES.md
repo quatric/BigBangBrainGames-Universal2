@@ -75,3 +75,21 @@ Decided: engine is Unity; ilspycmd installed (see Progress).
 - tools/extract_audio.py: extracts the 96 Ogg Vorbis streams (44.1 kHz) by scanning for
   stream markers. Output in extracted/sudoku/audio (git-ignored, 28 MB). Unity 6 imports .ogg.
 - Still to do: textures, meshes, materials, the scene (level0) and script field values.
+
+## Sudoku: playable (Unity 6, macOS arm64)
+Rebuild from scratch:
+1. python3 tools/extract_textures.py "<Sudoku.app>/Contents/Data/sharedassets.assets" extracted/sudoku/textures
+2. python3 tools/extract_audio.py    "<Sudoku.app>/Contents/Data/sharedassets.assets" extracted/sudoku/audio
+3. sh tools/import_sudoku.sh      (copies assets + puzzles into BrainGames/, sets both input systems)
+4. Unity -batchmode -nographics -projectPath BrainGames -executeMethod BigBangBrain.SudokuBuilder.Build
+   (editor: /Volumes/SSD/larsen/UnityEditors/6000.3.29f1/Unity.app/Contents/MacOS/Unity; BUILD_OUT sets the output
+   folder, default ../build) -> build/Big Bang Sudoku.app
+Tests: tools/test/SudokuTest (dotnet run, PUZZLE_ROOT=BrainGames/Assets/StreamingAssets): 38 logic checks of SudokuBoard.
+Test hook: SUDOKU_SHOT=<prefix> [SUDOKU_AUTOPLAY=1] runs the player, takes screenshots and solves the puzzle by itself.
+
+What is in: the original board logic (ported unchanged apart from paths): 4 difficulty levels with the original 50k puzzles,
+pencil marks, undo/redo history, hints (+5:00), wrong moves (+10:00), the original score formula, save/continue, best score.
+Original art (board, numerals, Sol and his expressions, buttons), original music and Sol's voice lines.
+What is not: the 3D space scene (asteroid, sun, lightning, fireworks), the options/highscore dialogs, Brain Usage meter,
+and the splash and title screens. The scene and mesh data of level0 are still unparsed. Untested: Intel (x86_64) build.
+Score difficulty modifier (base per level + extras for options off) is my reconstruction, not the original dialog's values.
