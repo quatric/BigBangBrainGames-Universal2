@@ -140,6 +140,7 @@ namespace BigBangBrain
 			bestText = Label(root, "", 24, 40, 190, 500, TextAnchor.MiddleLeft, new Color(0.7f, 0.85f, 1f));
 			wiz = Img(root, texNorm, 1000, 20, 260, 260, Color.white);
 			saysText = Label(root, "", 28, 700, 40, 300, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
+			SceneExtras.Attach(wiz, saysText, texNorm);
 			Button(root, 40, 700, 220, "New Game", NewGame);
 			Label(root, "Watch the planets, then repeat the song. Click the planets, or press 1-4.", 18, 290, 706, 700, TextAnchor.UpperLeft, new Color(0.7f, 0.8f, 0.95f));
 			bannerText = Label(root, "", 60, 0, 600, RefW, TextAnchor.MiddleCenter, Color.white);

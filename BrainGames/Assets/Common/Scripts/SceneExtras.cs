@@ -13,6 +13,53 @@ namespace BigBangBrain
 		public SceneImport.EggData[] eggs; public GameObject[] eggPrefabs; public System.Collections.Generic.Dictionary<int, GameObject> sceneObjs;
 		float[] hover; bool[] fired; GameObject[] eggLive; float born; float[] cookieOffUntil;
 		public string game;
+		public SceneImport.ReactionAnim[] reactions; public SceneImport.ReactionClip[] rclips;
+		// the game's talking character: its picture, its speech text and its resting picture (set by each game's UI)
+		static RawImage charFace; static Text charSays; static Texture2D charIdle; static int reacting;
+		public static void Attach(RawImage face, Text says, Texture2D idle) { charFace = face; charSays = says; charIdle = idle; reacting = 0; }
+
+		// plays one of the character's custom animations (the original's "Custom/<name>" sprite animation)
+		public void Act(string name)
+		{
+			if (charFace == null || reactions == null || reacting > 0) return;
+			var a = System.Array.Find(reactions, r => r.name == name);
+			if (a != null) StartCoroutine(PlayAct(a));
+		}
+
+		Texture2D RTex(string key) { return string.IsNullOrEmpty(key) ? null : Resources.Load<Texture2D>(game + "/Scene/tex_" + key); }
+
+		Texture2D FrameTexture(SceneImport.ReactionAnim a, int i, float within)
+		{
+			var c = System.Array.Find(rclips, x => x.id == a.clips[i]);
+			if (c == null || c.textures == null || c.textures.Length == 0) return null;
+			float back = 0f;
+			for (int k = i - 1; k >= 0 && a.clips[k] == a.clips[i]; k--) back += a.delays[k];
+			float len = 0f; foreach (var d in c.delays) len += d;
+			float t = within + back;
+			t = c.wrap == 1 ? Mathf.Repeat(t, len) : c.wrap == 2 ? Mathf.PingPong(t, len) : Mathf.Clamp(t, 0f, len);
+			float acc = 0f; int f = 0;
+			while (f < c.delays.Length - 1 && acc + c.delays[f] < t - 0.01f) { acc += c.delays[f]; f++; }
+			return RTex(c.textures[Mathf.Min(f, c.textures.Length - 1)]);
+		}
+
+		IEnumerator PlayAct(SceneImport.ReactionAnim a)
+		{
+			reacting++;
+			if (dbg) Debug.Log("ACT " + a.name);
+			for (int i = 0; i < a.delays.Length && charFace != null; i++)
+			{
+				if (a.text != null && i < a.text.Length && charSays != null) charSays.text = a.text[i];
+				if (a.sounds != null && i < a.sounds.Length) Say(a.sounds[i], 1f);
+				for (float t = 0f; t < a.delays[i] && charFace != null; t += Time.deltaTime)
+				{
+					var tex = FrameTexture(a, i, t); if (tex != null) { if (dbg && charFace.texture != tex) Debug.Log("ACTFRAME " + a.name + " " + i + " " + tex.name + " text=" + (charSays != null ? charSays.text.Replace('\n', '/') : "")); charFace.texture = tex; }
+					yield return null;
+				}
+			}
+			if (charFace != null) charFace.texture = charIdle;
+			if (charSays != null) charSays.text = "";
+			reacting--;
+		}
 		string typed = "";
 		AudioSource src;
 		// plays one of the original's clips (exported next to the scene as snd_<name>)
@@ -40,7 +87,10 @@ namespace BigBangBrain
 			string t = System.Environment.GetEnvironmentVariable("BBB_EXTRAS");   // test hook: show a visitor straight away
 			if (t == "petri" && petri != null) StartCoroutine(PlayPetri());
 			if (t == "shark" && shark != null) StartCoroutine(Fin());
+			if (t != null && t.StartsWith("act:")) StartCoroutine(ActLater(t.Substring(4)));
 		}
+
+		IEnumerator ActLater(string n) { yield return new WaitForSeconds(1f); Act(n); }
 
 		IEnumerator Delayed(string kind)
 		{
@@ -69,6 +119,7 @@ namespace BigBangBrain
 		{
 			yield return new WaitForSeconds(d);
 			Say(petri.sounds[Random.Range(0, petri.sounds.Length)], petri.soundVol);
+			if (petri.customs != null && petri.customs.Length > 0) Act(petri.customs[Random.Range(0, petri.customs.Length)]);
 		}
 
 		IEnumerator PlayPetri()
@@ -177,6 +228,8 @@ namespace BigBangBrain
 			else if (eggLive[i] == null) StartCoroutine(Donut(i));
 		}
 
+		void Do(SceneImport.EggData e) { if (e.actions != null && e.actions.Length > 0) Act(e.actions[Random.Range(0, e.actions.Length)]); }
+
 		IEnumerator Cookie(int i)
 		{
 			var e = eggs[i];
@@ -188,7 +241,7 @@ namespace BigBangBrain
 				var inst = Spawn(i); eggLive[i] = inst;
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation; t.localScale = sp.lossyScale;
-				cookieOffUntil[i] = Time.time + e.turnOff; Say(e.snd1, e.vol1);
+				cookieOffUntil[i] = Time.time + e.turnOff; Say(e.snd1, e.vol1); Do(e);
 				float k = 0f;
 				Vector3 p0 = sp.position, p1 = goal.position; Quaternion r0 = sp.rotation, r1 = goal.rotation;
 				while (k < 1f && t != null)
@@ -221,7 +274,7 @@ namespace BigBangBrain
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation;
 				if (par != null) t.SetParent(par, true);
-				Say(e.snd1, e.vol1);
+				Say(e.snd1, e.vol1); Do(e);
 				float k = 0f;
 				Vector3 end = par != null ? Vector3.one : sp.lossyScale;
 				t.localScale = Vector3.one * 0.0001f;

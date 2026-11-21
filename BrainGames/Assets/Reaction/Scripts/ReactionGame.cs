@@ -173,6 +173,7 @@ namespace BigBangBrain
 			bestText = Label(root, "", 24, 790, 290, 460, TextAnchor.MiddleLeft, new Color(0.75f, 0.85f, 1f));
 			sol = Img(root, texNorm, 1000, 330, 260, 260, Color.white);
 			saysText = Label(root, "", 22, 790, 340, 200, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
+			SceneExtras.Attach(sol, saysText, texNorm);
 			saysText.rectTransform.sizeDelta = new Vector2(200, 200);
 			Button(root, 790, 620, 220, "New Game", ShowMenu);
 			retryBtn = null;

@@ -109,6 +109,7 @@ namespace BigBangBrain
 
 			wiz = Img(root, texNorm, 960, 20, 280, 280, Color.white);
 			saysText = Label(root, "", 24, 850, 100, 120, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
+			SceneExtras.Attach(wiz, saysText, texNorm);
 			saysText.rectTransform.sizeDelta = new Vector2(120, 200);
 			whale = Img(root, texWhale, 850, 250, 140, 140, Color.white);
 			whale.enabled = false; whale.raycastTarget = false;

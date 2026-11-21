@@ -108,6 +108,7 @@ namespace BigBangBrain
 			bestText = Label(root, "", 24, 780, 185, 460, TextAnchor.MiddleLeft, new Color(0.7f, 0.85f, 1f));
 			luna = Img(root, texNorm, 960, 250, 280, 280, Color.white);
 			lunaSays = Label(root, "", 24, 770, 270, 190, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
+			SceneExtras.Attach(luna, lunaSays, texNorm);
 			Button(root, 780, 600, 220, "New Game", NewGame);
 			levelText = Button(root, 1020, 600, 220, "", CycleLevel);
 			Label(root, "Remember where the cards are and match every pair.", 18, 780, 650, 470, TextAnchor.UpperLeft, new Color(0.7f, 0.8f, 0.95f));

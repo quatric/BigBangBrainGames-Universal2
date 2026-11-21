@@ -126,6 +126,7 @@ namespace BigBangBrain
 			infoText = Label(root, "", 22, 760, 125, 480, TextAnchor.MiddleLeft, new Color(0.7f, 0.85f, 1f));
 			sol = Img(root, texSolNorm, 970, 140, 240, 240, Color.white);
 			solSays = Label(root, "", 24, 750, 210, 190, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
+			SceneExtras.Attach(sol, solSays, texSolNorm);
 
 			float by = 392f;
 			var labels = new List<Text>();

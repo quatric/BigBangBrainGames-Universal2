@@ -225,7 +225,7 @@ def main(data, out):
             extras["hasPetri"] = True
             extras["petri"] = dict(texture=tex, sx=gt["m_LocalScale"]["x"], sy=gt["m_LocalScale"]["y"], px=gt["m_LocalPosition"]["x"], py=gt["m_LocalPosition"]["y"], color=col,
                                    delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], clips=[c for c in clips if c],
-                                   sounds=[x for x in (export_audio(a) for a in v["sounds"]["Array"]) if x], soundDelays=list(v["delaysToPlaySounds"]["Array"]), soundVol=source_clip(gid)[1])
+                                   sounds=[x for x in (export_audio(a) for a in v["sounds"]["Array"]) if x], soundDelays=list(v["delaysToPlaySounds"]["Array"]), soundVol=source_clip(gid)[1], customs=list(v["customAnimations"]["Array"]))
         elif cn == "Shark":
             fin = ptr(v["sharkFinPrefab"], 0)
             if not fin: continue
@@ -257,8 +257,35 @@ def main(data, out):
             if cn == "Cookie": a, b = crumb(v.get("activateCrumb")), crumb(v.get("deactivateCrumb"))
             elif cn == "Flower": a, b = crumb(v.get("growCrumb")), crumb(v.get("shrinkCrumb"))
             else: a, b = source_clip(gid), ("", 1.0)
-            egg.update(snd1=a[0], vol1=a[1], snd2=b[0], vol2=b[1])
+            egg.update(actions=list(v["characterActions"]["Array"]) if "characterActions" in v else [], snd1=a[0], vol1=a[1], snd2=b[0], vol2=b[1])
             extras["eggs"].append(egg)
+    # the character's reaction animations (frame sequences with voice lines and speech text) that the eggs trigger
+    wanted = {"Cookie", "Taco", "Flower", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5"}
+    reactions, rclips = [], {}
+    def reaction_clip(pid):
+        if pid in rclips: return
+        o, v = get(0, pid)
+        if not v or "textures" not in v: return
+        rclips[pid] = dict(id=pid, delays=list(v["delays"]["Array"]), wrap=v["wrapMode"],
+                           textures=[export_texture(*ptr(t, 0)) or "" if ptr(t, 0) else "" for t in v["textures"]["Array"]])
+    for o in lv.objects:
+        if o["cls"] != 114: continue
+        v = lv.read(o)[0]
+        sp = ptr(v["m_Script"], 0)
+        so, sv = get(*sp) if sp else (None, None)
+        if not sv or sv.get("m_ClassName") != "SpriteAnimation": continue
+        gname = lv.read(lv_by[v["m_GameObject"]["m_PathID"]])[0]["m_Name"]
+        if gname not in wanted: continue
+        cl = []
+        for c in v["clip"]["Array"]:
+            q = ptr(c, 0)
+            if not q: cl.append(0); continue
+            # a SpriteClip is a MonoBehaviour; its identity for "same clip as the last frame" is its game object
+            _, cv = get(*q)
+            cl.append(q[1]); reaction_clip(q[1])
+        reactions.append(dict(name=gname, delays=list(v["delays"]["Array"]), clips=cl, text=list(v["textToDisplay"]["Array"]),
+                              sounds=[export_audio(a) for a in v["sounds"]["Array"]]))
+    extras["reactions"] = reactions; extras["rclips"] = list(rclips.values())
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
     json.dump(dict(nodes=nodes, extras=extras,
                    materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],
