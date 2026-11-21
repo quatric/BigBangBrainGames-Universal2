@@ -97,9 +97,15 @@ Score difficulty modifier (base per level + extras for options off) is my recons
 ## NovaSweeper: playable (Unity 6, Universal 2)
 Rebuild: extract textures and audio from `Big Bang NovaSweeper.app/Contents/Data/sharedassets.assets` into extracted/nova/{textures,audio}
 (same two scripts as Sudoku), `sh tools/import_nova.sh`, then
-`BUILD_OUT=$PWD/build Unity -batchmode -nographics -projectPath BrainGames -executeMethod BigBangBrain.NovaSweeperBuilder.Build`.
+`BUILD_OUT=$PWD/build Unity -batchmode -nographics -projectPath BrainGames -executeMethod BigBangBrain.GameBuilder.BuildNovaSweeper`.
 The builder moves the other games' Resources aside (`BrainGames/Shelf~`) so each player only ships its own assets.
 Tests: `tools/test/NovaTest` (24 logic checks). Self-play: `NOVA_SHOT=<prefix> NOVA_AUTOPLAY=win|lose` (arm64 win+lose, x86_64 win verified).
 In: the original rules (first click and its neighbours are safe, flood fill, flag/question/cycle, win by clearing or by flagging every nova, original score formulas,
 9x9/10, 14x14/30, 20x20/85), original tile atlas (Box_Font), nebula backdrops, Luna and her voice lines, music.
 Differences: the original's question-mark counter was inconsistent between click paths, here a plain count is used. Out: the 3D moon/mountain scene, options dialog, brain-usage meter, splash screens.
+
+## Remembrance: playable (Unity 6, Universal 2)
+Same pipeline: extract into extracted/rem, `sh tools/import_remembrance.sh`, build with `-executeMethod BigBangBrain.GameBuilder.BuildRemembrance`.
+Tests: `tools/test/RemTest` (15 checks). Self-play: `REM_SHOT=<prefix> REM_AUTOPLAY=1` (mismatch then solve; won on arm64 and x86_64).
+In: the original rules (4x4 = 8 pairs, 6x6 = 18 pairs picked from the 22 card faces, mismatch counter, 0.85 s before a wrong pair turns back, original score formulas), original card art, Luna, sounds.
+Reconstructed: the opening peek length (3 s / 5 s), the nebula backdrop. Out: the 3D scene, particle effects, dialogs.

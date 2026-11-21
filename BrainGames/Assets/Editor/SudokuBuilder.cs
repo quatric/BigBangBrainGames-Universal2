@@ -44,23 +44,26 @@ namespace BigBangBrain
 		}
 	}
 
-	// Unity -batchmode -projectPath BrainGames -executeMethod BigBangBrain.NovaSweeperBuilder.Build
+	// Unity -batchmode -projectPath BrainGames -executeMethod BigBangBrain.GameBuilder.BuildNovaSweeper (or BuildRemembrance)
 	// Resources folders ship with every player, so the other games' assets are moved aside during the build.
-	public static class NovaSweeperBuilder
+	public static class GameBuilder
 	{
-		const string ScenePath = "Assets/Scenes/NovaSweeper.unity";
+		public static void BuildNovaSweeper() { Build("Nova", "Big Bang NovaSweeper", typeof(NovaSweeperGame)); }
+		public static void BuildRemembrance() { Build("Remembrance", "Big Bang Remembrance", typeof(RemembranceGame)); }
 
-		public static void Build()
+		static void Build(string resources, string product, System.Type game)
 		{
+			string scenePath = "Assets/Scenes/" + resources + ".unity";
 			string shelf = Path.GetFullPath("Shelf~");
 			Directory.CreateDirectory(shelf);
 			var moved = new System.Collections.Generic.List<string>();
+			int exit = 0;
 			try
 			{
 				foreach (var dir in Directory.GetDirectories("Assets/Resources"))
 				{
 					string name = Path.GetFileName(dir);
-					if (name == "Nova") continue;
+					if (name == resources) continue;
 					Directory.Move(dir, Path.Combine(shelf, name));
 					if (File.Exists(dir + ".meta")) File.Move(dir + ".meta", Path.Combine(shelf, name + ".meta"));
 					moved.Add(name);
@@ -68,10 +71,10 @@ namespace BigBangBrain
 				AssetDatabase.Refresh();
 				Directory.CreateDirectory("Assets/Scenes");
 				var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-				new GameObject("NovaSweeper").AddComponent<NovaSweeperGame>();
-				EditorSceneManager.SaveScene(scene, ScenePath);
+				new GameObject(product).AddComponent(game);
+				EditorSceneManager.SaveScene(scene, scenePath);
 				AssetDatabase.SaveAssets();
-				PlayerSettings.productName = "Big Bang NovaSweeper";
+				PlayerSettings.productName = product;
 				PlayerSettings.companyName = "BigBangBrainGames";
 				PlayerSettings.defaultScreenWidth = 1280;
 				PlayerSettings.defaultScreenHeight = 800;
@@ -82,13 +85,13 @@ namespace BigBangBrain
 				Directory.CreateDirectory(outDir);
 				var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
 				{
-					scenes = new[] { ScenePath },
-					locationPathName = Path.Combine(outDir, "Big Bang NovaSweeper.app"),
+					scenes = new[] { scenePath },
+					locationPathName = Path.Combine(outDir, product + ".app"),
 					target = BuildTarget.StandaloneOSX,
 					options = BuildOptions.None
 				});
 				Debug.Log("Build result: " + report.summary.result + " -> " + report.summary.outputPath);
-				if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+				if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) exit = 1;
 			}
 			finally
 			{
@@ -99,7 +102,7 @@ namespace BigBangBrain
 				}
 				AssetDatabase.Refresh();
 			}
-			EditorApplication.Exit(0);
+			EditorApplication.Exit(exit);
 		}
 	}
 
@@ -108,7 +111,7 @@ namespace BigBangBrain
 	{
 		void OnPreprocessTexture()
 		{
-			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/")) return;
+			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/") && !assetPath.Contains("/Resources/Remembrance/Textures/")) return;
 			var ti = (TextureImporter)assetImporter;
 			ti.alphaIsTransparency = true;
 			ti.mipmapEnabled = false;
