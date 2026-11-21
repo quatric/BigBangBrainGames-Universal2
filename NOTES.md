@@ -116,3 +116,11 @@ Tests: `tools/test/EchoTest` (26 checks). Self-play: `ECHO_SHOT=<prefix> ECHO_AU
 In: EchoGame's round structure (normal / mix-em / reversal rounds, starting notes, notes to add, second note differs), the skill system (streak bonuses, floor 1), note score 100 x round weight x skill,
 six mini-games then a finale, four planets (the maps are wrapped onto spheres in code) with the original beeps, Wisdom and her voice lines.
 Reconstructed: the per-level formulas (GameDescription presets in EchoLogic.cs): they are serialized in level0, which is not decoded. Out: day/night scene, fireworks, dialogs.
+
+## Fallacy: playable (Unity 6, Universal 2)
+Same pipeline plus the quiz data: extract into extracted/fal, `sh tools/import_fallacy.sh` (also copies the original `fallacy/*.xml` into StreamingAssets),
+build with `-executeMethod BigBangBrain.GameBuilder.BuildFallacy`. Every builder now moves the other games' Resources and StreamingAssets aside (all five builds, Sudoku included).
+Tests: `tools/test/FallacyTest` (8 checks, set FALLACY_ROOT to the XML folder). Self-play: `FAL_SHOT=<prefix> FAL_AUTOPLAY=1` (finished on arm64 and x86_64).
+In: the original data and rules: 20 quizzes of 8 questions, 9 fallacies with their descriptions (the guide), 27 silly questions, one silly question at a random position (worth nothing),
+4 choices with the right one in a random slot, +10,000 per right answer, verdict above 70 percent / above 30 percent, Wisdom and her voice lines, the whale on the silly question.
+Out: the 3D scene, the fireworks and night fade, dialogs, the brain-usage meter.

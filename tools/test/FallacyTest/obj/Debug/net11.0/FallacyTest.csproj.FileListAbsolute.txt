@@ -1,0 +1,16 @@
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest.deps.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest.runtimeconfig.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest.runtimeconfig.dev.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/bin/Debug/net11.0/FallacyTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.GeneratedMSBuildEditorConfig.editorconfig
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.AssemblyInfoInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.AssemblyInfo.cs
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.csproj.CoreCompileInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/refint/FallacyTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyTest.genruntimeconfig.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/ref/FallacyTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/FallacyTest/obj/Debug/net11.0/FallacyT.3A471CF6.Up2Date
