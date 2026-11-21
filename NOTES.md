@@ -24,7 +24,7 @@ Reaction, Remembrance, Sudoku.
    meshes, textures, sounds.
 3. Reimplement each game's logic and scenes in a modern engine, Universal 2.
 
-Open decisions: target engine; installing ilspycmd (dotnet tool from nuget).
+Decided: engine is Unity; ilspycmd installed (see Progress).
 
 ## Progress
 - ilspycmd 11.2 installed in tools/ilspy (needs DOTNET_ROOT=<brew dotnet libexec>
