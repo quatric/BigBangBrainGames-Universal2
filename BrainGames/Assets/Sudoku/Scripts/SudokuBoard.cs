@@ -579,6 +579,18 @@ namespace BigBangBrain
 			}
 		}
 
+		public bool IsGiven(int row, int col)
+		{
+			return row >= 0 && row < 9 && col >= 0 && col < 9 && m_Givens[row, col] != 0;
+		}
+
+		// 1..9 if that pencil mark is set on the cell, else 0
+		public int GetMarker(int row, int col, int mark)
+		{
+			Point p = CellToMarkerMatrix(row, col, mark);
+			return p.row < 0 ? 0 : m_Markers[p.row, p.col];
+		}
+
 		public int GetCell(int row, int col)
 		{
 			if (row >= 0 && row < 9 && col >= 0 && col < 9)
