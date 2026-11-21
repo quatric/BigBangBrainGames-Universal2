@@ -1,0 +1,47 @@
+# Big Bang Brain Games: port notes
+
+Sources (all identical content, Freeverse, Feb 2007):
+- ~/Downloads/Big_Bang_Brain_Games.zip -> BigBangBrainGames.dmg (used)
+- ~/Downloads/Minerva_Myrient/Redump/Apple - Macintosh/Big Bang Brain Games (USA).zip (retail CD, same six apps)
+
+Extracted to `game/Big Bang Brain Games/` (gitignore it): Echo, Fallacy, NovaSweeper,
+Reaction, Remembrance, Sudoku.
+
+## What they are
+- Unity 1.x standalone players (i386 + ppc), bundled Mono 1.2 (JIT), UnityEngine.dll.
+  The JIT rules out lifting the player like the Board Games port.
+- Per app, `Contents/Data`: `Assembly - CSharp.dll` (358,912 bytes, holds the
+  scripts of ALL six games: EchoManager, FallacyManager, NovaSweeperBoard,
+  ReactionManager, ...), first-pass + UnityScript dlls (tiny), `level0`
+  (scene), `mainData`, `sharedassets.assets` (38-53 MB: textures, meshes, audio).
+- Five apps share an identical Assembly - CSharp.dll (md5 7a693cf3...); Echo's differs
+  (d12b5195...).
+
+## Route chosen: rebuild from the assemblies
+1. Decompile Assembly - CSharp.dll to C# (ilspycmd) or read IL with `monodis`
+   (mono and monodis are installed at /opt/homebrew/bin).
+2. Parse level0 / sharedassets.assets (Unity 1.x serialized files) for scenes,
+   meshes, textures, sounds.
+3. Reimplement each game's logic and scenes in a modern engine, Universal 2.
+
+Open decisions: target engine; installing ilspycmd (dotnet tool from nuget).
+
+## Progress
+- ilspycmd 11.2 installed in tools/ilspy (needs DOTNET_ROOT=<brew dotnet libexec>
+  and DOTNET_ROLL_FORWARD=Major, since it targets .NET 10 and only 11 is installed).
+- Decompiled to decompiled/shared (Sudoku, Fallacy, NovaSweeper, Reaction, Remembrance:
+  identical) and decompiled/echo (7 lines different): ~34.7k lines of C#, 177 types.
+  Per-game classes: EchoManager/EchoGame, FallacyManager/FallacyData, NovaSweeperBoard/Maker/
+  Manager, ReactionManager/LevelManager/Ball/Mirror/Wormhole, RemembranceManager/Card,
+  SudokuBoard/Manager. Shared: BrainManager, HighscoreManager, ScoreManager, StateManager,
+  ... plus many Unity 1.x effect/GUI helpers (GUITexture/GUIText based).
+- Coroutines are expanded into compiler state machines (<Start>__94 etc.), so the
+  decompiled C# needs hand cleanup.
+- Unity is NOT installed on this machine (no editor, no Hub). Needs the editor (a
+  multi-GB download plus a licence sign-in) before anything can be built or opened.
+
+## Next
+1. Install Unity (user decision).
+2. Parse level0/sharedassets.assets (Unity 1.x format) for scenes, meshes, textures, audio.
+3. Port the decompiled scripts to the current Unity API (GUITexture/GUIText/legacy
+   animation and particles are gone).
