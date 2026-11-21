@@ -109,3 +109,10 @@ Same pipeline: extract into extracted/rem, `sh tools/import_remembrance.sh`, bui
 Tests: `tools/test/RemTest` (15 checks). Self-play: `REM_SHOT=<prefix> REM_AUTOPLAY=1` (mismatch then solve; won on arm64 and x86_64).
 In: the original rules (4x4 = 8 pairs, 6x6 = 18 pairs picked from the 22 card faces, mismatch counter, 0.85 s before a wrong pair turns back, original score formulas), original card art, Luna, sounds.
 Reconstructed: the opening peek length (3 s / 5 s), the nebula backdrop. Out: the 3D scene, particle effects, dialogs.
+
+## Echo: playable (Unity 6, Universal 2)
+Same pipeline: extract into extracted/echo, `sh tools/import_echo.sh`, build with `-executeMethod BigBangBrain.GameBuilder.BuildEcho`.
+Tests: `tools/test/EchoTest` (26 checks). Self-play: `ECHO_SHOT=<prefix> ECHO_AUTOPLAY=1 ECHO_FAST=0.15` (plays 6 mini-games and the finale, fails one on purpose; finished on arm64 and x86_64).
+In: EchoGame's round structure (normal / mix-em / reversal rounds, starting notes, notes to add, second note differs), the skill system (streak bonuses, floor 1), note score 100 x round weight x skill,
+six mini-games then a finale, four planets (the maps are wrapped onto spheres in code) with the original beeps, Wisdom and her voice lines.
+Reconstructed: the per-level formulas (GameDescription presets in EchoLogic.cs): they are serialized in level0, which is not decoded. Out: day/night scene, fireworks, dialogs.

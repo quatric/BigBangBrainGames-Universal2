@@ -49,6 +49,7 @@ namespace BigBangBrain
 	public static class GameBuilder
 	{
 		public static void BuildNovaSweeper() { Build("Nova", "Big Bang NovaSweeper", typeof(NovaSweeperGame)); }
+		public static void BuildEcho() { Build("Echo", "Big Bang Echo", typeof(EchoGame)); }
 		public static void BuildRemembrance() { Build("Remembrance", "Big Bang Remembrance", typeof(RemembranceGame)); }
 
 		static void Build(string resources, string product, System.Type game)
@@ -111,9 +112,10 @@ namespace BigBangBrain
 	{
 		void OnPreprocessTexture()
 		{
-			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/") && !assetPath.Contains("/Resources/Remembrance/Textures/")) return;
+			if (!assetPath.Contains("/Resources/Sudoku/Textures/") && !assetPath.Contains("/Resources/Nova/Textures/") && !assetPath.Contains("/Resources/Remembrance/Textures/") && !assetPath.Contains("/Resources/Echo/Textures/")) return;
 			var ti = (TextureImporter)assetImporter;
 			ti.alphaIsTransparency = true;
+			ti.isReadable = assetPath.Contains("/Resources/Echo/Textures/");   // Echo wraps its planet maps onto spheres in code
 			ti.mipmapEnabled = false;
 			ti.npotScale = TextureImporterNPOTScale.None;
 			ti.wrapMode = TextureWrapMode.Clamp;
