@@ -9,3 +9,4 @@ BrainGames/UserSettings/
 BrainGames/obj/
 BrainGames/*.csproj
 BrainGames/*.sln
+extracted/

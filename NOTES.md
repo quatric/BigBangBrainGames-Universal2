@@ -62,3 +62,16 @@ Decided: engine is Unity; ilspycmd installed (see Progress).
 - Project: BrainGames/ (3D URP template, created with --no-cloud).
 - Disk: the SSD is nearly full (about 6 GB free). BrainGames/Library is regenerable
   (`unity projects clean`).
+
+## Sudoku port progress
+- Data files are *typeless* serialized objects (no type tree, no field names): object
+  names are big-endian length-prefixed, 4-byte padded strings; textures, meshes,
+  materials and MonoBehaviour field values need per-class layouts reverse engineered
+  (Unity 1.x). sharedassets.assets starts with a header (metadata size, file size,
+  version 5, 0) and a class table, then objects.
+- Object names found in Sudoku's sharedassets.assets: ~1,200 candidates (textures like
+  "Checkbox Checked", "Numbers", "Big Bang Logo"; materials; scripts such as
+  SudokuManager/SudokuUIManager; sounds such as sol_angrytalk1..3, crowd_aww1).
+- tools/extract_audio.py: extracts the 96 Ogg Vorbis streams (44.1 kHz) by scanning for
+  stream markers. Output in extracted/sudoku/audio (git-ignored, 28 MB). Unity 6 imports .ogg.
+- Still to do: textures, meshes, materials, the scene (level0) and script field values.
