@@ -1,0 +1,16 @@
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest.deps.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest.runtimeconfig.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest.runtimeconfig.dev.json
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/bin/Debug/net11.0/NovaTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.GeneratedMSBuildEditorConfig.editorconfig
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.AssemblyInfoInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.AssemblyInfo.cs
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.csproj.CoreCompileInputs.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/refint/NovaTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.pdb
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.genruntimeconfig.cache
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/ref/NovaTest.dll
+/Volumes/SSD/larsen/BigBangBrainGames-Universal2/tools/test/NovaTest/obj/Debug/net11.0/NovaTest.csproj.Up2Date

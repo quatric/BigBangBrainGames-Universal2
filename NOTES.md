@@ -93,3 +93,13 @@ Original art (board, numerals, Sol and his expressions, buttons), original music
 What is not: the 3D space scene (asteroid, sun, lightning, fireworks), the options/highscore dialogs, Brain Usage meter,
 and the splash and title screens. The scene and mesh data of level0 are still unparsed. The player is Universal 2 (x86_64 + arm64); both slices ran the self-play test to a solved puzzle (x86_64 under Rosetta).
 Score difficulty modifier (base per level + extras for options off) is my reconstruction, not the original dialog's values.
+
+## NovaSweeper: playable (Unity 6, Universal 2)
+Rebuild: extract textures and audio from `Big Bang NovaSweeper.app/Contents/Data/sharedassets.assets` into extracted/nova/{textures,audio}
+(same two scripts as Sudoku), `sh tools/import_nova.sh`, then
+`BUILD_OUT=$PWD/build Unity -batchmode -nographics -projectPath BrainGames -executeMethod BigBangBrain.NovaSweeperBuilder.Build`.
+The builder moves the other games' Resources aside (`BrainGames/Shelf~`) so each player only ships its own assets.
+Tests: `tools/test/NovaTest` (24 logic checks). Self-play: `NOVA_SHOT=<prefix> NOVA_AUTOPLAY=win|lose` (arm64 win+lose, x86_64 win verified).
+In: the original rules (first click and its neighbours are safe, flood fill, flag/question/cycle, win by clearing or by flagging every nova, original score formulas,
+9x9/10, 14x14/30, 20x20/85), original tile atlas (Box_Font), nebula backdrops, Luna and her voice lines, music.
+Differences: the original's question-mark counter was inconsistent between click paths, here a plain count is used. Out: the 3D moon/mountain scene, options dialog, brain-usage meter, splash screens.
