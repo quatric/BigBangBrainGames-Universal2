@@ -10,3 +10,11 @@ BrainGames/obj/
 BrainGames/*.csproj
 BrainGames/*.sln
 extracted/
+BrainGames/Assets/StreamingAssets/
+BrainGames/Assets/StreamingAssets.meta
+BrainGames/Assets/Sudoku/Textures/
+BrainGames/Assets/Sudoku/Textures.meta
+BrainGames/Assets/Sudoku/Audio/
+BrainGames/Assets/Sudoku/Audio.meta
+tools/test/SudokuTest/bin/
+tools/test/SudokuTest/obj/
