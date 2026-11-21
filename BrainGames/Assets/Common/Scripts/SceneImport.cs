@@ -29,9 +29,10 @@ namespace BigBangBrain
 		[Serializable] public class Mat { public string id, name, shaderName, texture; public float[] color, scale, offset; public bool alpha; }
 		[Serializable] public class PetriClip { public string name; public float[] times, xs, ys; }
 		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax; public float[] color; public PetriClip[] clips; }
-		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale; public string[] materials; }
+		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale, spin, initVel, force; public string[] materials; public bool hasBody, gravity; public float drag, mass; }
 		[Serializable] public class SharkData { public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
-		[Serializable] public class Extras { public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; }
+		[Serializable] public class EggData { public string kind; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
+		[Serializable] public class Extras { public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; }
 		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; public Extras extras; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
 		[Serializable] public class SubMesh { public int[] tris; }
@@ -128,29 +129,46 @@ namespace BigBangBrain
 				}
 				if (scene.extras.hasShark)
 				{
-					var fin = new GameObject("SharkFinPrefab"); fin.transform.SetParent(root.transform, false); fin.SetActive(false);
-					var by = new Dictionary<int, GameObject>();
-					foreach (var sn in scene.extras.shark.nodes)
-					{
-						var g = new GameObject(sn.name); by[sn.id] = g;
-						g.transform.SetParent(sn.parent != 0 && by.ContainsKey(sn.parent) ? by[sn.parent].transform : fin.transform, false);
-						g.transform.localPosition = new Vector3(sn.pos[0], sn.pos[1], sn.pos[2]);
-						g.transform.localRotation = new Quaternion(sn.rot[0], sn.rot[1], sn.rot[2], sn.rot[3]);
-						g.transform.localScale = new Vector3(sn.scale[0], sn.scale[1], sn.scale[2]);
-						var mesh = string.IsNullOrEmpty(sn.mesh) ? null : GetMesh(game, sn.mesh, meshes);
-						if (mesh == null) continue;
-						g.AddComponent<MeshFilter>().sharedMesh = mesh;
-						var list = new List<Material>();
-						foreach (var key in sn.materials) { Mat info; matInfo.TryGetValue(key ?? "", out info); list.Add(GetMaterial(game, key, info, mats)); }
-						if (list.Count == 0) list.Add(GetMaterial(game, null, null, mats));
-						while (list.Count < mesh.subMeshCount) list.Add(list[list.Count - 1]);
-						if (list.Count > mesh.subMeshCount) list.RemoveRange(mesh.subMeshCount, list.Count - mesh.subMeshCount);
-						g.AddComponent<MeshRenderer>().sharedMaterials = list.ToArray();
-					}
+					var fin = BuildPrefab(game, "SharkFinPrefab", scene.extras.shark.nodes, root.transform, meshes, matInfo, mats);
 					ex.sharkPrefab = fin; ex.shark = scene.extras.shark;
 				}
 			}
+			if (scene.extras != null && scene.extras.eggs != null && scene.extras.eggs.Length > 0)
+			{
+				var ex = root.GetComponent<SceneExtras>() ?? root.AddComponent<SceneExtras>();
+				ex.eggs = scene.extras.eggs; ex.sceneObjs = objs; ex.eggPrefabs = new GameObject[scene.extras.eggs.Length];
+				for (int i = 0; i < scene.extras.eggs.Length; i++)
+					ex.eggPrefabs[i] = BuildPrefab(game, "Egg_" + scene.extras.eggs[i].kind, scene.extras.eggs[i].nodes, root.transform, meshes, matInfo, mats);
+			}
 			return root;
+		}
+
+		// Builds an inactive copy of an exported prefab hierarchy under holder; the first node is its root.
+		static GameObject BuildPrefab(string game, string name, SharkNode[] nodes, Transform holder, Dictionary<string, Mesh> meshes, Dictionary<string, Mat> matInfo, Dictionary<string, Material> mats)
+		{
+			var top = new GameObject(name); top.transform.SetParent(holder, false); top.SetActive(false);
+			var by = new Dictionary<int, GameObject>();
+			GameObject rootGo = null;
+			foreach (var sn in nodes)
+			{
+				var g = new GameObject(sn.name); by[sn.id] = g;
+				if (rootGo == null) { rootGo = g; g.transform.SetParent(top.transform, false); }
+				else g.transform.SetParent(sn.parent != 0 && by.ContainsKey(sn.parent) ? by[sn.parent].transform : rootGo.transform, false);
+				g.transform.localPosition = new Vector3(sn.pos[0], sn.pos[1], sn.pos[2]);
+				g.transform.localRotation = new Quaternion(sn.rot[0], sn.rot[1], sn.rot[2], sn.rot[3]);
+				g.transform.localScale = new Vector3(sn.scale[0], sn.scale[1], sn.scale[2]);
+				var mesh = string.IsNullOrEmpty(sn.mesh) ? null : GetMesh(game, sn.mesh, meshes);
+				if (mesh == null) continue;
+				g.AddComponent<MeshFilter>().sharedMesh = mesh;
+				var list = new List<Material>();
+				foreach (var key in sn.materials) { Mat info; matInfo.TryGetValue(key ?? "", out info); list.Add(GetMaterial(game, key, info, mats)); }
+				if (list.Count == 0) list.Add(GetMaterial(game, null, null, mats));
+				while (list.Count < mesh.subMeshCount) list.Add(list[list.Count - 1]);
+				if (list.Count > mesh.subMeshCount) list.RemoveRange(mesh.subMeshCount, list.Count - mesh.subMeshCount);
+				g.AddComponent<MeshRenderer>().sharedMaterials = list.ToArray();
+				if (sn.spin != null && (sn.spin[0] != 0 || sn.spin[1] != 0 || sn.spin[2] != 0)) g.AddComponent<SceneMotion>().spin = new Vector3(sn.spin[0], sn.spin[1], sn.spin[2]);
+			}
+			return top;
 		}
 
 		static Color Unpack(long v) { return new Color(((v >> 24) & 255) / 255f, ((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f); }

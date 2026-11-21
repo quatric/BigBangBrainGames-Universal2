@@ -154,4 +154,9 @@ The camera angle is the original's, so the 2D board overlays the scene rather th
 There are no skinned or rigged character models in any of the six games: the characters (Sol, Athena and the others) are 2D sprite animations, already ported. The 3D things that behave like characters are two easter eggs from the shared scripts:
 the pet duck (script `Petri`: a GUITexture that peeks in along one of three position clips, first after 100-1000 s, then every 600-1000 s, or when "petri" is typed) and the shark fin (script `Shark`, Echo and Fallacy only: a fin mesh that crosses the water at about 20 units a second,
 after 100-1000 s then every 200-500 s, or when "sharkysnark" is typed, at most 10 at once). `export_scene.py` writes both into `extras` of scene.json, `SceneExtras.cs` plays them. Test hook: `BBB_EXTRAS=petri|shark` shows one at start.
-Not ported: the Cookie / Donut / Taco / Flower props (spinning 3D meshes that fly in on a "React" message) because the buttons that send that message are in menus these ports do not have, the duck's sounds and the characters' `Duck1`..`Duck5` animations.
+Not ported: the duck's sounds and the characters' `Duck1`..`Duck5` animations.
+
+## Food props (corner easter eggs)
+Each game has four hidden hover spots (HoverOverButton, radius 0.08 of the screen height, 0.5 s): upper left = cookie, lower right = donut, lower left = taco, upper right = flower. `export_scene.py` writes them into `extras.eggs` (corner, prefab hierarchy, spawn / goal / parent nodes by id);
+`SceneExtras.cs` plays them. Cookie: usable 10 s after start, flies from its spawn to its goal in 2 s and spins, hovering again drops it (5 s pause in between). Taco and flower: grow (0.5 s) on the spawn point, parented to the scenery, hover again shrinks them away.
+Donut: flies off at 100 units a second, once at a time. Test hook: `BBB_EXTRAS=egg:cookie|flower|donut`. Not ported: their sounds, the character's reaction animation, the cookie's collision hand-off and its click-to-spin-faster.

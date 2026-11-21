@@ -157,8 +157,29 @@ def main(data, out):
         node.setdefault("light", dict(type=2, color=[1, 1, 1, 1], range=10, spot=30, enabled=True))
         nodes.append(node)
     # easter-egg characters: the Petri peek-in (a GUITexture animated by clips) and the shark fin (Echo, Fallacy)
-    extras = dict(hasPetri=False, hasShark=False, petri=dict(texture="", sx=0, sy=0, color=[1, 1, 1, 1], delayMin=100, delayMax=1000, clips=[]),
+    extras = dict(hasPetri=False, hasShark=False, eggs=[], petri=dict(texture="", sx=0, sy=0, color=[1, 1, 1, 1], delayMin=100, delayMax=1000, clips=[]),
                   shark=dict(delayMin=100, delayMax=1000, freqMin=200, freqMax=500, nodes=[]))
+    def walk_prefab(root_tpid):
+        out = []
+        def walk(pid, parent):
+            _, t = get(1, pid)
+            g = sh.read(files[1][1][t["m_GameObject"]["m_PathID"]])[0]
+            nd = dict(id=pid + 5000000, name=g["m_Name"], parent=parent, pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
+                      scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[], spin=[0, 0, 0], initVel=[0, 0, 0], force=[0, 0, 0], hasBody=False, gravity=False, drag=0, mass=1)
+            for c in g["m_Component"]["Array"]:
+                co, cv = get(1, c["second"]["m_PathID"])
+                if cv is None: continue
+                if co["cls"] == 33 and ptr(cv["m_Mesh"], 1): nd["mesh"] = export_mesh(*ptr(cv["m_Mesh"], 1))
+                elif co["cls"] == 23: nd["materials"] = [export_material(*ptr(m, 1)) or "" for m in cv["m_Materials"]["Array"]]
+                elif co["cls"] == 54: nd.update(hasBody=True, gravity=bool(cv["m_UseGravity"]), drag=cv["m_Drag"], mass=cv["m_Mass"])
+                elif co["cls"] == 75: nd["force"] = [cv["m_Force"][k] for k in "xyz"]
+                elif co["cls"] == 114:
+                    if "rotVector" in cv: nd["spin"] = [cv["rotVector"][k] * cv["magnitude"] for k in "xyz"]
+                    if "initialVelocity" in cv: nd["initVel"] = [cv["initialVelocity"][k] for k in "xyz"]
+            out.append(nd)
+            for ch in t["m_Children"]["Array"]: walk(ch["m_PathID"], nd["id"])
+        walk(root_tpid, 0)
+        return out
     clipcache = {}
     def read_clip(fid, pid):
         o, v = get(fid, pid)
@@ -188,23 +209,31 @@ def main(data, out):
             fin = ptr(v["sharkFinPrefab"], 0)
             if not fin: continue
             fo, ft = get(*fin)
-            nodes_ = []
-            def walk(tfid, pid, parent):
-                _, t = get(tfid, pid)
-                g = sh.read(files[1][1][t["m_GameObject"]["m_PathID"]])[0]
-                nd = dict(id=pid + 5000000, name=g["m_Name"], parent=parent, pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
-                          scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[])
-                for c in g["m_Component"]["Array"]:
-                    co, cv = get(1, c["second"]["m_PathID"])
-                    if cv is None: continue
-                    if co["cls"] == 33 and ptr(cv["m_Mesh"], 1): nd["mesh"] = export_mesh(*ptr(cv["m_Mesh"], 1))
-                    elif co["cls"] == 23: nd["materials"] = [export_material(*ptr(m, 1)) or "" for m in cv["m_Materials"]["Array"]]
-                nodes_.append(nd)
-                for ch in t["m_Children"]["Array"]: walk(1, ch["m_PathID"], nd["id"])
-            walk(1, fin[1], 0)
             extras["hasShark"] = True
-            extras["shark"] = dict(delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], freqMin=v["frequency"]["min"], freqMax=v["frequency"]["max"], nodes=nodes_,
+            extras["shark"] = dict(delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], freqMin=v["frequency"]["min"], freqMax=v["frequency"]["max"], nodes=walk_prefab(fin[1]),
                                    startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
+        elif cn in ("Cookie", "Flower", "SoundAndInstantiateResponder"):
+            gid = v["m_GameObject"]["m_PathID"]
+            pf = ptr(v.get("cookiePrefab") or v.get("flowerPrefab") or v["prefab"], 0)
+            if not pf: continue
+            po, pv = get(*pf)
+            troot = pf[1]
+            if po["cls"] == 1:
+                troot = next(files[1][1][c["second"]["m_PathID"]]["id"] for c in pv["m_Component"]["Array"] if files[1][1][c["second"]["m_PathID"]]["cls"] == 4)
+            hb = None
+            for o2 in lv.objects:
+                if o2["cls"] != 114: continue
+                v2 = lv.read(o2)[0]
+                if "circularButtonOrigin" in v2 and v2["messagee"]["m_PathID"] == gid: hb = v2
+            if not hb: continue
+            def node_of(p_):
+                q = ptr(p_, 0) if p_ else None
+                return tf_owner.get(q[1], 0) if q else 0
+            _, rt = get(1, troot)
+            egg = dict(kind={"Cookie": "cookie", "Flower": "flower"}.get(cn, "donut"), ox=hb["circularButtonOrigin"]["x"], oy=hb["circularButtonOrigin"]["y"], radius=hb["circularButtonRadius"],
+                       hoverDelay=hb["hoverDelayUntilActivate"], nodes=walk_prefab(troot), spawn=node_of(v.get("cookieSpawn") or v.get("flowerSpawn")), goal=node_of(v.get("cookieGoal")),
+                       parent=node_of(v.get("parentToBe")), flyTime=v.get("flyTime", 0), delayUntilEffect=v.get("delayUntilEffectWorks", 0), turnOff=v.get("delayUntilTurnOffWorks", 0))
+            extras["eggs"].append(egg)
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
     json.dump(dict(nodes=nodes, extras=extras,
                    materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],

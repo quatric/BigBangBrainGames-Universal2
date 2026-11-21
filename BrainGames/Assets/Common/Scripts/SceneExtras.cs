@@ -10,12 +10,18 @@ namespace BigBangBrain
 	{
 		public SceneImport.PetriData petri; public Texture2D petriTexture;
 		public SceneImport.SharkData shark; public GameObject sharkPrefab;
+		public SceneImport.EggData[] eggs; public GameObject[] eggPrefabs; public System.Collections.Generic.Dictionary<int, GameObject> sceneObjs;
+		float[] hover; bool[] fired; GameObject[] eggLive; float born; float[] cookieOffUntil;
 		string typed = "";
 		int fins; bool duckBusy; bool dbg = System.Environment.GetEnvironmentVariable("BBB_EXTRAS") != null;
 		Canvas canvas; RectTransform duck;
 
 		void Start()
 		{
+			born = Time.time;
+			if (eggs != null) { hover = new float[eggs.Length]; fired = new bool[eggs.Length]; eggLive = new GameObject[eggs.Length]; cookieOffUntil = new float[eggs.Length]; }
+			string tt = System.Environment.GetEnvironmentVariable("BBB_EXTRAS");
+			if (eggs != null && tt != null && tt.StartsWith("egg:")) StartCoroutine(Delayed(tt.Substring(4)));
 			if (petri != null && petriTexture != null) StartCoroutine(PetriLoop());
 			if (shark != null && sharkPrefab != null) StartCoroutine(SharkLoop());
 			string t = System.Environment.GetEnvironmentVariable("BBB_EXTRAS");   // test hook: show a visitor straight away
@@ -23,8 +29,15 @@ namespace BigBangBrain
 			if (t == "shark" && shark != null) StartCoroutine(Fin());
 		}
 
+		IEnumerator Delayed(string kind)
+		{
+			yield return new WaitForSeconds(0.5f);
+			for (int i = 0; i < eggs.Length; i++) if (eggs[i].kind == kind) { born = -100f; React(i); yield break; }
+		}
+
 		void Update()
 		{
+			if (eggs != null) UpdateHover();
 			string s = Input.inputString;
 			if (string.IsNullOrEmpty(s)) return;
 			typed = (typed + s.ToLowerInvariant());
@@ -103,6 +116,131 @@ namespace BigBangBrain
 			}
 			Destroy(f);
 			fins--;
+		}
+
+		// ---- the four corner easter eggs: hover the mouse in a screen corner for half a second ----
+		void UpdateHover()
+		{
+			var mp = Input.mousePosition;
+			float W = Screen.width, H = Screen.height;
+			for (int i = 0; i < eggs.Length; i++)
+			{
+				var e = eggs[i];
+				float dx = (mp.x / W - e.ox) * (W / H), dy = mp.y / H - e.oy;
+				bool inside = mp.x >= 0 && mp.y >= 0 && mp.x <= W && mp.y <= H && Mathf.Sqrt(dx * dx + dy * dy) <= e.radius;
+				if (!inside) { hover[i] = 0f; fired[i] = false; continue; }
+				hover[i] += Time.deltaTime;
+				if (!fired[i] && hover[i] >= e.hoverDelay) { fired[i] = true; React(i); }
+			}
+		}
+
+		Transform Obj(int id) { GameObject g; return sceneObjs != null && sceneObjs.TryGetValue(id, out g) ? g.transform : null; }
+
+		GameObject Spawn(int i)
+		{
+			var inst = Instantiate(eggPrefabs[i], transform);
+			inst.name = "Egg_" + eggs[i].kind; inst.SetActive(true);
+			return inst;
+		}
+
+		void React(int i)
+		{
+			var e = eggs[i];
+			if (e.kind == "cookie") StartCoroutine(Cookie(i));
+			else if (e.kind == "flower") StartCoroutine(Flower(i));
+			else if (eggLive[i] == null) StartCoroutine(Donut(i));
+		}
+
+		IEnumerator Cookie(int i)
+		{
+			var e = eggs[i];
+			if (Time.time - born < e.delayUntilEffect || Time.time < cookieOffUntil[i]) yield break;   // the original enables it only after a while
+			var sp = Obj(e.spawn); var goal = Obj(e.goal);
+			if (sp == null || goal == null) yield break;
+			if (eggLive[i] == null)
+			{
+				var inst = Spawn(i); eggLive[i] = inst;
+				var t = inst.transform.GetChild(0);
+				t.position = sp.position; t.rotation = sp.rotation; t.localScale = sp.lossyScale;
+				cookieOffUntil[i] = Time.time + e.turnOff;
+				float k = 0f;
+				Vector3 p0 = sp.position, p1 = goal.position; Quaternion r0 = sp.rotation, r1 = goal.rotation;
+				while (k < 1f && t != null)
+				{
+					k += Time.deltaTime / Mathf.Max(0.1f, e.flyTime);
+					float s = Mathf.SmoothStep(0, 1, Mathf.Clamp01(k));
+					t.position = Vector3.Lerp(p0, p1, s); t.rotation = Quaternion.Slerp(r0, r1, s);
+					yield return null;
+				}
+				if (dbg && Camera.main != null) Debug.Log("COOKIE vp=" + Camera.main.WorldToViewportPoint(t.position) + " scale=" + t.lossyScale);
+			}
+			else
+			{
+				// hovering again lets it drop away
+				var t = eggLive[i].transform.GetChild(0);
+				var rb = t.gameObject.AddComponent<Rigidbody>(); rb.useGravity = true; rb.linearVelocity = Vector3.down * 20f;
+				var go = eggLive[i]; eggLive[i] = null;
+				Destroy(go, 4f);
+			}
+		}
+
+		IEnumerator Flower(int i)
+		{
+			var e = eggs[i];
+			var sp = Obj(e.spawn); var par = Obj(e.parent);
+			if (sp == null) yield break;
+			if (eggLive[i] == null)
+			{
+				var inst = Spawn(i); eggLive[i] = inst;
+				var t = inst.transform.GetChild(0);
+				t.position = sp.position; t.rotation = sp.rotation;
+				if (par != null) t.SetParent(par, true);
+				float k = 0f;
+				Vector3 end = par != null ? Vector3.one : sp.lossyScale;
+				t.localScale = Vector3.one * 0.0001f;
+				while (k < 1f && t != null)
+				{
+					k += Time.deltaTime / 0.5f;
+					t.localScale = Vector3.Lerp(Vector3.one * 0.0001f, end, Mathf.SmoothStep(0, 1, Mathf.Clamp01(k)));
+					yield return null;
+				}
+			}
+			else
+			{
+				var go = eggLive[i]; eggLive[i] = null;
+				var t = go.transform.GetChild(0);
+				Vector3 from = t.localScale; float k = 0f;
+				while (k < 1f && t != null)
+				{
+					k += Time.deltaTime / 0.5f;
+					t.localScale = Vector3.Lerp(from, Vector3.one * 0.0001f, Mathf.Clamp01(k));
+					yield return null;
+				}
+				Destroy(go);
+			}
+		}
+
+		IEnumerator Donut(int i)
+		{
+			var e = eggs[i];
+			var inst = Spawn(i); eggLive[i] = inst;
+			SceneImport.SharkNode body = null;
+			foreach (var n in e.nodes) if (n.hasBody) body = n;
+			if (body != null)
+			{
+				Transform bt = null;
+				foreach (var tr in inst.GetComponentsInChildren<Transform>()) if (tr.name == body.name) bt = tr;
+				if (bt != null)
+				{
+					var rb = bt.gameObject.AddComponent<Rigidbody>();
+					rb.mass = Mathf.Max(0.01f, body.mass); rb.linearDamping = body.drag; rb.useGravity = body.gravity;
+					rb.linearVelocity = bt.TransformDirection(new Vector3(body.initVel[0], body.initVel[1], body.initVel[2]));
+					float t0 = Time.time;
+					while (bt != null && Time.time - t0 < 60f && bt.position.magnitude < 4000f) { if (dbg && Time.frameCount % 20 == 0 && Camera.main != null) Debug.Log("DONUT vp=" + Camera.main.WorldToViewportPoint(bt.position)); yield return null; }
+				}
+			}
+			Destroy(inst);
+			eggLive[i] = null;
 		}
 	}
 }
