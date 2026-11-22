@@ -141,8 +141,14 @@ def main(data, out):
                 if cn == "ConstantRotation": node["spin"] = [cv["rotVector"][k] * cv["magnitude"] for k in "xyz"]
                 elif cn == "RandomRotationAtStart": node["randRot"] = [cv["axisToRandomize"], cv["randomizationAmount"]]
                 elif cn == "Jitter": node["jitter"] = [cv["speed"]] + [cv["range"][k] for k in "xyz"]
+            elif co["cls"] in (65, 135, 64):   # box, sphere, mesh colliders (the cookie flings what it hits)
+                node["colKind"] = {65: 1, 135: 2, 64: 3}[co["cls"]]; node["colTrig"] = bool(cv["m_IsTrigger"])
+                if co["cls"] != 64: node["colC"] = [cv["m_Center"][k] for k in "xyz"]
+                if co["cls"] == 65: node["colS"] = [cv["m_Size"][k] for k in "xyz"]
+                if co["cls"] == 135: node["colS"] = [cv["m_Radius"], 0, 0]
             elif co["cls"] == 108:
                 node["light"] = dict(type=cv["m_Type"], color=[cv["m_Color"][k] for k in "rgba"], range=cv["m_Range"], spot=cv["m_SpotAngle"], enabled=bool(cv["m_Enabled"]))
+        node.setdefault("colKind", 0); node.setdefault("colTrig", False); node.setdefault("colC", [0, 0, 0]); node.setdefault("colS", [1, 1, 1])
         node.setdefault("mesh", "")
         node.setdefault("materials", [])
         node["materials"] = [m or "" for m in node["materials"]]
@@ -165,17 +171,20 @@ def main(data, out):
             _, t = get(1, pid)
             g = sh.read(files[1][1][t["m_GameObject"]["m_PathID"]])[0]
             nd = dict(id=pid + 5000000, name=g["m_Name"], parent=parent, pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
-                      scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[], spin=[0, 0, 0], initVel=[0, 0, 0], force=[0, 0, 0], hasBody=False, gravity=False, drag=0, mass=1, hasClick=False, clickAmount=0, clickLength=1, clickSound="", clickVol=1, clickThreshold=0, clickDelay=0, wheeSound="")
+                      scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[], spin=[0, 0, 0], initVel=[0, 0, 0], force=[0, 0, 0], hasBody=False, gravity=False, drag=0, mass=1, hasClick=False, hasSphere=False, sphereC=[0, 0, 0], sphereR=0, hitSound="", hitVol=1, clickAmount=0, clickLength=1, clickSound="", clickVol=1, clickThreshold=0, clickDelay=0, wheeSound="")
             for c in g["m_Component"]["Array"]:
                 co, cv = get(1, c["second"]["m_PathID"])
                 if cv is None: continue
                 if co["cls"] == 33 and ptr(cv["m_Mesh"], 1): nd["mesh"] = export_mesh(*ptr(cv["m_Mesh"], 1))
                 elif co["cls"] == 23: nd["materials"] = [export_material(*ptr(m, 1)) or "" for m in cv["m_Materials"]["Array"]]
                 elif co["cls"] == 54: nd.update(hasBody=True, gravity=bool(cv["m_UseGravity"]), drag=cv["m_Drag"], mass=cv["m_Mass"])
+                elif co["cls"] == 135: nd.update(hasSphere=True, sphereC=[cv["m_Center"][k] for k in "xyz"], sphereR=cv["m_Radius"])
                 elif co["cls"] == 82: nd["wheeSound"] = export_audio(cv["m_audioClip"])
                 elif co["cls"] == 75: nd["force"] = [cv["m_Force"][k] for k in "xyz"]
                 elif co["cls"] == 114:
                     if "rotVector" in cv: nd["spin"] = [cv["rotVector"][k] * cv["magnitude"] for k in "xyz"]
+                    if "flightInLength" in cv:
+                        hs = crumb(cv["soundEffect"]); nd.update(hitSound=hs[0], hitVol=hs[1])
                     if "increaseAmount" in cv:
                         cs = crumb(cv["sound"])
                         nd.update(hasClick=True, clickAmount=cv["increaseAmount"], clickLength=cv["increaseLength"], clickSound=cs[0], clickVol=cs[1], clickThreshold=cv["wheeThreshold"], clickDelay=cv["delayUntilEnabled"])
@@ -257,7 +266,8 @@ def main(data, out):
             _, rt = get(1, troot)
             egg = dict(kind={"Cookie": "cookie", "Flower": "flower"}.get(cn, "donut"), ox=hb["circularButtonOrigin"]["x"], oy=hb["circularButtonOrigin"]["y"], radius=hb["circularButtonRadius"],
                        hoverDelay=hb["hoverDelayUntilActivate"], nodes=walk_prefab(troot), spawn=node_of(v.get("cookieSpawn") or v.get("flowerSpawn")), goal=node_of(v.get("cookieGoal")),
-                       parent=node_of(v.get("parentToBe")), flyTime=v.get("flyTime", 0), delayUntilEffect=v.get("delayUntilEffectWorks", 0), turnOff=v.get("delayUntilTurnOffWorks", 0))
+                       parent=node_of(v.get("parentToBe")), flyTime=v.get("flyTime", 0), delayUntilEffect=v.get("delayUntilEffectWorks", 0), turnOff=v.get("delayUntilTurnOffWorks", 0),
+                       cgoal=node_of(v.get("collidedGoal")), outLen=v.get("collidedFlightOutLength", 1), inLen=v.get("collidedFlightInLength", 6))
             if cn == "Cookie": a, b = crumb(v.get("activateCrumb")), crumb(v.get("deactivateCrumb"))
             elif cn == "Flower": a, b = crumb(v.get("growCrumb")), crumb(v.get("shrinkCrumb"))
             else: a, b = source_clip(gid), ("", 1.0)

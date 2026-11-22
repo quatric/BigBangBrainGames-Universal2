@@ -22,6 +22,7 @@ namespace BigBangBrain
 			public bool hasEm, hasPa, hasPr;
 			public EmitterData em; public AnimatorData pa; public RendererData pr;
 			public float[] spin, randRot, jitter;
+			public int colKind; public bool colTrig; public float[] colC, colS;
 		}
 		[Serializable] public class EmitterData { public bool emit, simWorld, oneShot; public float minSize, maxSize, minEnergy, maxEnergy, minEmission, maxEmission, minRange; public float[] world, local, rnd, tangent, ellipsoid; }
 		[Serializable] public class AnimatorData { public bool animColor, autodestruct; public long[] colors; public float sizeGrow, damping; public float[] rnd, force, rotAxis; }
@@ -29,9 +30,9 @@ namespace BigBangBrain
 		[Serializable] public class Mat { public string id, name, shaderName, texture; public float[] color, scale, offset; public bool alpha; }
 		[Serializable] public class PetriClip { public string name; public float[] times, xs, ys; }
 		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax, soundVol; public float[] color, soundDelays; public string[] sounds, customs; public PetriClip[] clips; }
-		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale, spin, initVel, force; public string[] materials; public bool hasBody, gravity, hasClick; public float drag, mass, clickAmount, clickLength, clickVol, clickThreshold, clickDelay; public string clickSound, wheeSound; }
+		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale, spin, initVel, force; public string[] materials; public bool hasBody, gravity, hasClick, hasSphere; public float[] sphereC; public float sphereR, hitVol; public string hitSound; public float drag, mass, clickAmount, clickLength, clickVol, clickThreshold, clickDelay; public string clickSound, wheeSound; }
 		[Serializable] public class SharkData { public string crumb, yay; public float crumbVol, yayVol; public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
-		[Serializable] public class EggData { public string kind, snd1, snd2; public string[] actions; public float vol1, vol2; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
+		[Serializable] public class EggData { public int cgoal; public float outLen, inLen; public string kind, snd1, snd2; public string[] actions; public float vol1, vol2; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
 		[Serializable] public class ReactionAnim { public string name; public float[] delays; public int[] clips; public string[] text, sounds; }
 		[Serializable] public class ReactionClip { public int id, wrap; public float[] delays; public string[] textures; }
 		[Serializable] public class Extras { public ReactionAnim[] reactions; public ReactionClip[] rclips; public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; }
@@ -102,6 +103,12 @@ namespace BigBangBrain
 					mo.spin = new Vector3(n.spin[0], n.spin[1], n.spin[2]);
 					mo.randomAxis = (int)n.randRot[0]; mo.randomAmount = n.randRot[1];
 					mo.jitterSpeed = n.jitter[0]; mo.jitterRange = new Vector3(n.jitter[1], n.jitter[2], n.jitter[3]);
+				}
+				if (n.colKind != 0 && !n.colTrig)
+				{
+					if (n.colKind == 1) { var bc = go.AddComponent<BoxCollider>(); bc.center = new Vector3(n.colC[0], n.colC[1], n.colC[2]); bc.size = new Vector3(n.colS[0], n.colS[1], n.colS[2]); }
+					else if (n.colKind == 2) { var sc = go.AddComponent<SphereCollider>(); sc.center = new Vector3(n.colC[0], n.colC[1], n.colC[2]); sc.radius = n.colS[0]; }
+					else { var mf = go.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != null) go.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh; }
 				}
 				if (n.hasLight && n.light.enabled)
 				{

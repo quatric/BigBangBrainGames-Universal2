@@ -79,7 +79,7 @@ namespace BigBangBrain
 		void Start()
 		{
 			born = Time.time;
-			if (eggs != null) { hover = new float[eggs.Length]; fired = new bool[eggs.Length]; eggLive = new GameObject[eggs.Length]; cookieOffUntil = new float[eggs.Length]; }
+			if (eggs != null) { hover = new float[eggs.Length]; fired = new bool[eggs.Length]; eggLive = new GameObject[eggs.Length]; cookieOffUntil = new float[eggs.Length]; hitObj = new GameObject[eggs.Length]; hitFrom = new Vector3[eggs.Length]; hitDone = new bool[eggs.Length]; restoring = new bool[eggs.Length]; }
 			string tt = System.Environment.GetEnvironmentVariable("BBB_EXTRAS");
 			if (eggs != null && tt != null && tt.StartsWith("egg:")) StartCoroutine(Delayed(tt.Substring(4)));
 			if (petri != null && petriTexture != null) StartCoroutine(PetriLoop());
@@ -95,7 +95,7 @@ namespace BigBangBrain
 		IEnumerator Delayed(string kind)
 		{
 			yield return new WaitForSeconds(0.5f);
-			for (int i = 0; i < eggs.Length; i++) if (eggs[i].kind == kind) { born = -100f; React(i); yield break; }
+			for (int i = 0; i < eggs.Length; i++) if (eggs[i].kind == kind) { born = -100f; React(i); if (System.Environment.GetEnvironmentVariable("BBB_DROP") != null) { yield return new WaitForSeconds(6f); React(i); } yield break; }
 		}
 
 		void Update()
@@ -297,10 +297,55 @@ namespace BigBangBrain
 			clickSounds--;
 		}
 
+		// the cookie's trigger sphere: the first scene collider it touches is flung to the goal and later brought back
+		class CookieHit : MonoBehaviour
+		{
+			public System.Action<Collider> hit;
+			void OnTriggerEnter(Collider o) { hit?.Invoke(o); }
+		}
+
+		GameObject[] hitObj; Vector3[] hitFrom; bool[] hitDone, restoring;
+
+		IEnumerator Fling(int i, Transform other)
+		{
+			var e = eggs[i]; var goal = Obj(e.cgoal);
+			if (goal == null || other == null) yield break;
+			hitObj[i] = other.gameObject; hitFrom[i] = other.position;
+			SceneImport.SharkNode cn = null; foreach (var n in e.nodes) if (n.hitSound != null && n.hitSound != "") cn = n;
+			if (cn != null) Say(cn.hitSound, cn.hitVol);
+			if (dbg) Debug.Log("COOKIEHIT " + other.name);
+			Vector3 p0 = other.position, p1 = goal.position;
+			for (float t = 0f; t < Mathf.Max(0.1f, e.outLen) && other != null; t += Time.deltaTime)
+			{ other.position = Vector3.Lerp(p0, p1, Mathf.Sin(t / Mathf.Max(0.1f, e.outLen) * Mathf.PI * 0.5f)); yield return null; }
+			if (other != null) other.position = p1;
+		}
+
+		IEnumerator Restore(int i, GameObject cookie)
+		{
+			restoring[i] = true;
+			var e = eggs[i]; var held = hitObj[i];
+			if (held != null)
+			{
+				yield return new WaitForSeconds(4f);
+				if (held != null)
+				{
+					Vector3 p0 = held.transform.position, p1 = hitFrom[i];
+					for (float t = 0f; t < Mathf.Max(0.1f, e.inLen) && held != null; t += Time.deltaTime)
+					{ held.transform.position = Vector3.Lerp(p0, p1, Mathf.Sin(t / Mathf.Max(0.1f, e.inLen) * Mathf.PI * 0.5f)); yield return null; }
+					if (held != null) held.transform.position = p1;
+				}
+				if (dbg && held != null) Debug.Log("COOKIEBACK " + held.name + " " + held.transform.position);
+				hitObj[i] = null;
+			}
+			yield return new WaitForSeconds(1f);
+			if (cookie != null) Destroy(cookie);
+			restoring[i] = false; hitDone[i] = false;
+		}
+
 		IEnumerator Cookie(int i)
 		{
 			var e = eggs[i];
-			if (Time.time - born < e.delayUntilEffect || Time.time < cookieOffUntil[i]) yield break;   // the original enables it only after a while
+			if (Time.time - born < e.delayUntilEffect || Time.time < cookieOffUntil[i] || restoring[i]) yield break;   // the original enables it only after a while
 			var sp = Obj(e.spawn); var goal = Obj(e.goal);
 			if (sp == null || goal == null) yield break;
 			if (eggLive[i] == null)
@@ -309,6 +354,20 @@ namespace BigBangBrain
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation; t.localScale = sp.lossyScale;
 				StartCoroutine(ClickSpin(i, inst));
+				hitDone[i] = false; hitObj[i] = null;
+				foreach (var n in e.nodes)
+					if (n.hasSphere)
+					{
+						Transform nt = null; foreach (var tr in inst.GetComponentsInChildren<Transform>(true)) if (tr.name == n.name) nt = tr;
+						if (nt == null) continue;
+						var sc = nt.gameObject.AddComponent<SphereCollider>(); sc.isTrigger = true; sc.radius = n.sphereR; sc.center = new Vector3(n.sphereC[0], n.sphereC[1], n.sphereC[2]);
+						var rb0 = nt.gameObject.AddComponent<Rigidbody>(); rb0.isKinematic = true; rb0.useGravity = false;
+						int ii = i; nt.gameObject.AddComponent<CookieHit>().hit = o =>
+						{
+							if (hitDone[ii] || o.transform.IsChildOf(inst.transform) || o.transform.IsChildOf(transform) == false) return;
+							hitDone[ii] = true; StartCoroutine(Fling(ii, o.transform));
+						};
+					}
 				cookieOffUntil[i] = Time.time + e.turnOff; Say(e.snd1, e.vol1); Do(e);
 				float k = 0f;
 				Vector3 p0 = sp.position, p1 = goal.position; Quaternion r0 = sp.rotation, r1 = goal.rotation;
@@ -323,11 +382,10 @@ namespace BigBangBrain
 			}
 			else
 			{
-				// hovering again lets it drop away
-				var t = eggLive[i].transform.GetChild(0);
-				var rb = t.gameObject.AddComponent<Rigidbody>(); rb.useGravity = true; rb.linearVelocity = Vector3.down * 20f;
+				// hovering again lets it drop away; whatever it flung comes back after four seconds
 				var go = eggLive[i]; eggLive[i] = null; Say(e.snd2, e.vol2);
-				Destroy(go, 4f);
+				foreach (var rb in go.GetComponentsInChildren<Rigidbody>()) { rb.isKinematic = false; rb.useGravity = true; rb.linearVelocity = Vector3.down * 20f; }
+				StartCoroutine(Restore(i, go));
 			}
 		}
 
