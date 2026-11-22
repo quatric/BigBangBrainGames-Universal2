@@ -232,7 +232,7 @@ def main(data, out):
             fo, ft = get(*fin)
             extras["hasShark"] = True
             extras["shark"] = dict(delayMin=v["initialDelay"]["min"], delayMax=v["initialDelay"]["max"], freqMin=v["frequency"]["min"], freqMax=v["frequency"]["max"], nodes=walk_prefab(fin[1]),
-                                   crumb=crumb(v.get("crumb"))[0], crumbVol=crumb(v.get("crumb"))[1], startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
+                                   crumb=crumb(v.get("crumb"))[0], crumbVol=crumb(v.get("crumb"))[1], yay=crumb(v.get("yayCrumb"))[0], yayVol=crumb(v.get("yayCrumb"))[1], startX=ft["m_LocalPosition"]["x"], startY=ft["m_LocalPosition"]["y"], startZ=ft["m_LocalPosition"]["z"])
         elif cn in ("Cookie", "Flower", "SoundAndInstantiateResponder"):
             gid = v["m_GameObject"]["m_PathID"]
             pf = ptr(v.get("cookiePrefab") or v.get("flowerPrefab") or v["prefab"], 0)

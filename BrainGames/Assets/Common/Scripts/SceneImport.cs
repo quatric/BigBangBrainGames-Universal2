@@ -30,7 +30,7 @@ namespace BigBangBrain
 		[Serializable] public class PetriClip { public string name; public float[] times, xs, ys; }
 		[Serializable] public class PetriData { public string texture; public float sx, sy, px, py, delayMin, delayMax, soundVol; public float[] color, soundDelays; public string[] sounds, customs; public PetriClip[] clips; }
 		[Serializable] public class SharkNode { public int id, parent; public string name, mesh; public float[] pos, rot, scale, spin, initVel, force; public string[] materials; public bool hasBody, gravity; public float drag, mass; }
-		[Serializable] public class SharkData { public string crumb; public float crumbVol; public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
+		[Serializable] public class SharkData { public string crumb, yay; public float crumbVol, yayVol; public float delayMin, delayMax, freqMin, freqMax, startX, startY, startZ; public SharkNode[] nodes; }
 		[Serializable] public class EggData { public string kind, snd1, snd2; public string[] actions; public float vol1, vol2; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
 		[Serializable] public class ReactionAnim { public string name; public float[] delays; public int[] clips; public string[] text, sounds; }
 		[Serializable] public class ReactionClip { public int id, wrap; public float[] delays; public string[] textures; }

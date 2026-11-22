@@ -106,7 +106,7 @@ namespace BigBangBrain
 			typed = (typed + s.ToLowerInvariant());
 			if (typed.Length > 16) typed = typed.Substring(typed.Length - 16);
 			if (petri != null && petriTexture != null && typed.EndsWith("petri")) { typed = ""; StartCoroutine(PlayPetri()); }
-			if (shark != null && sharkPrefab != null && typed.EndsWith("sharkysnark")) { typed = ""; if (fins < 10) StartCoroutine(Fin()); }
+			if (shark != null && sharkPrefab != null && typed.EndsWith("sharkysnark")) { typed = ""; if (fins < 10) { Say(shark.crumb, shark.crumbVol); StartCoroutine(Fin()); } else Say(shark.yay, shark.yayVol); }
 		}
 
 		IEnumerator PetriLoop()
@@ -181,7 +181,6 @@ namespace BigBangBrain
 			f.transform.localPosition = new Vector3(shark.startX, shark.startY, shark.startZ + Random.Range(-40f, 40f));
 			f.transform.localScale = Vector3.one * (1f + Random.Range(-0.3f, 0.3f));
 			f.SetActive(true);
-			Say(shark.crumb, shark.crumbVol);
 			// the original pushed it with a constant force of -200 against a drag of 10: it settles at about 20 units a second
 			float v = 0f;
 			while (f.transform.position.x > -300f)
