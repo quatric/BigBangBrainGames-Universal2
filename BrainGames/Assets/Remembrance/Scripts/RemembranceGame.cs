@@ -109,6 +109,7 @@ namespace BigBangBrain
 			luna = Img(root, texNorm, 960, 250, 280, 280, Color.white);
 			lunaSays = Label(root, "", 24, 770, 270, 190, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 			SceneExtras.Attach(luna, lunaSays, texNorm);
+			BrainOverlay.Attach("Remembrance");
 			Button(root, 780, 600, 220, "New Game", NewGame);
 			levelText = Button(root, 1020, 600, 220, "", CycleLevel);
 			Label(root, "Remember where the cards are and match every pair.", 18, 780, 650, 470, TextAnchor.UpperLeft, new Color(0.7f, 0.8f, 0.95f));
@@ -242,6 +243,7 @@ namespace BigBangBrain
 			int best = PlayerPrefs.GetInt(key, 0);
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
+			float bb = BrainStats.Record("Remembrance", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 50000f, 0.8f), 0.1f, 1.5f));
 			bannerText.text = "Remembered!\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");
 			bannerText.enabled = true;
 			SetLuna(texSmile, "Lunatacular!", 8f);

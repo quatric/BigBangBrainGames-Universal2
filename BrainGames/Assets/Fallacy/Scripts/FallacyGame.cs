@@ -110,6 +110,7 @@ namespace BigBangBrain
 			wiz = Img(root, texNorm, 960, 20, 280, 280, Color.white);
 			saysText = Label(root, "", 24, 850, 100, 120, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 			SceneExtras.Attach(wiz, saysText, texNorm);
+			BrainOverlay.Attach("Fallacy");
 			saysText.rectTransform.sizeDelta = new Vector2(120, 200);
 			whale = Img(root, texWhale, 850, 250, 140, 140, Color.white);
 			whale.enabled = false; whale.raycastTarget = false;
@@ -206,7 +207,11 @@ namespace BigBangBrain
 			int best = PlayerPrefs.GetInt("FallacyBest" + quizIndex, 0);
 			bool record = run.score > best;
 			if (record) { PlayerPrefs.SetInt("FallacyBest" + quizIndex, run.score); PlayerPrefs.Save(); }
-			questionText.text = "Quiz complete!\n\n" + run.correct + " of " + run.RealQuestions + " correct\nScore " + run.score.ToString("N0") + (record ? "  (new best)" : "")
+			string aced = "FallacyQuiz" + quizIndex + "Aced";   // a first perfect run is worth a big brain bonus, anything else almost nothing
+			bool perfect = PlayerPrefs.GetInt(aced) == 0 && run.correct >= run.RealQuestions;
+			if (perfect) PlayerPrefs.SetInt(aced, 1);
+			float bb = BrainStats.Record("Fallacy", run.score, perfect ? 5f : 1E-05f);
+			questionText.text = "Quiz complete!\n\n" + run.correct + " of " + run.RealQuestions + " correct\nScore " + run.score.ToString("N0") + (record ? "  (new best)" : "") + "\n" + BrainStats.Line(bb)
 				+ "\n\n" + (run.Verdict() == "Good" ? "Congratulations! You can tell the ugly arguments from the beautiful ones." : run.Verdict() == "Indifferent" ? "Not bad. A little more practice with the Fallacy Guide, mortal." : "Well... try again soon, monkey.");
 			for (int i = 0; i < 4; i++) answerObjs[i].SetActive(false);
 			startBtn.SetActive(true); startLabel.enabled = true; startLabel.text = "Play Again";

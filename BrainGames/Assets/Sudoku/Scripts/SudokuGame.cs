@@ -127,6 +127,7 @@ namespace BigBangBrain
 			sol = Img(root, texSolNorm, 970, 140, 240, 240, Color.white);
 			solSays = Label(root, "", 24, 750, 210, 190, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 			SceneExtras.Attach(sol, solSays, texSolNorm);
+			BrainOverlay.Attach("Sudoku");
 
 			float by = 392f;
 			var labels = new List<Text>();
@@ -328,6 +329,7 @@ namespace BigBangBrain
 			bool record = score > best;
 			if (record) PlayerPrefs.SetInt("SudokuBestScore", score);
 			PlayerPrefs.SetInt("SudokuSavedAvailable", 0);
+			float bb = BrainStats.Record("Sudoku", score, Mathf.Clamp(score * 1E-05f, 0.1f, 0.15f));
 			bannerText.text = "Solved!  Score " + score;
 			infoText.text = (record ? "New best!  " : "Best: ") + PlayerPrefs.GetInt("SudokuBestScore", 0);
 			SetSol(texSolHappy, "You did it!", 6f);

@@ -174,6 +174,7 @@ namespace BigBangBrain
 			sol = Img(root, texNorm, 1000, 330, 260, 260, Color.white);
 			saysText = Label(root, "", 22, 790, 340, 200, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 			SceneExtras.Attach(sol, saysText, texNorm);
+			BrainOverlay.Attach("Reaction");
 			saysText.rectTransform.sizeDelta = new Vector2(200, 200);
 			Button(root, 790, 620, 220, "New Game", ShowMenu);
 			retryBtn = null;
@@ -342,6 +343,7 @@ namespace BigBangBrain
 			int best = PlayerPrefs.GetInt(key, 0);
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
+			float bb = BrainStats.Record("Reaction", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 150000f, 0.8f), 0.1f, 2f));
 			level = null;
 			for (int i = 0; i < pieces.Length; i++) pieces[i].enabled = false;
 			bannerText.text = course.name + " complete!\n" + totalShots + " shots (par " + course.Par + ")\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");

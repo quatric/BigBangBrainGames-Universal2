@@ -72,6 +72,7 @@ namespace BigBangBrain
 		{
 			var cam = Camera.main;
 			if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; }
+			BrainOverlay.Attach("NovaSweeper");
 			var scene3d = SceneImport.Load("Nova", cam);   // the original 3D backdrop, when its data has been imported
 			var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 			canvasGo.transform.SetParent(transform, false);
@@ -230,6 +231,7 @@ namespace BigBangBrain
 			int best = PlayerPrefs.GetInt(key, 0);
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
+			float bb = BrainStats.Record("NovaSweeper", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 100000f, 0.8f), 0.1f, 0.15f));
 			bannerText.text = "Cleared!\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");
 			bannerText.enabled = true;
 			SetLuna(texSmile, "Lunatacular!", 8f);
@@ -241,6 +243,9 @@ namespace BigBangBrain
 
 		void Lose()
 		{
+			float pc = Mathf.Clamp(logic.PercentageCleared(), 0f, 1f);   // the original scores a loss by how much was cleared, and credits a token 0.01% of brain usage
+			int li = (int)level; float top = li == 0 ? 50000f : li == 1 ? 130000f : 250000f, rate = li == 0 ? 600f : li == 1 ? 400f : 350f;
+			float bb = BrainStats.Record("NovaSweeper", (int)(Mathf.Clamp(top - rate * gameTime, 100f, top) * pc), 0.01f);
 			bannerText.text = "Supernova!\n" + (logic.PercentageCleared() * 100f).ToString("F0") + "% cleared";
 			bannerText.enabled = true;
 			SetLuna(texShock, "Kaboom!", 8f);

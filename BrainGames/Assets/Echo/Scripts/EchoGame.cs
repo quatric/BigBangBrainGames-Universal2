@@ -141,6 +141,7 @@ namespace BigBangBrain
 			wiz = Img(root, texNorm, 1000, 20, 260, 260, Color.white);
 			saysText = Label(root, "", 28, 700, 40, 300, TextAnchor.UpperLeft, new Color(1f, 0.9f, 0.5f));
 			SceneExtras.Attach(wiz, saysText, texNorm);
+			BrainOverlay.Attach("Echo");
 			Button(root, 40, 700, 220, "New Game", NewGame);
 			Label(root, "Watch the planets, then repeat the song. Click the planets, or press 1-4.", 18, 290, 706, 700, TextAnchor.UpperLeft, new Color(0.7f, 0.8f, 0.95f));
 			bannerText = Label(root, "", 60, 0, 600, RefW, TextAnchor.MiddleCenter, Color.white);
@@ -232,6 +233,7 @@ namespace BigBangBrain
 			bool record = score > bestScore;
 			if (record) { bestScore = score; PlayerPrefs.SetInt("EchoBest", score); }
 			PlayerPrefs.Save();
+			float bb = BrainStats.Record("Echo", score, Mathf.Clamp(Mathf.Pow(score / 50000f, 0.8f), 0.1f, 0.15f));
 			Banner("Score " + score.ToString("N0") + (record ? "  (new best)" : ""), 0f);
 			Say("That's a wrap!", texSmile, 20f); Voice("thatsawrap_cosmos2");
 			RefreshLabels();
