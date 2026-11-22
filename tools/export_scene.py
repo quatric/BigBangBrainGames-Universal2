@@ -165,16 +165,20 @@ def main(data, out):
             _, t = get(1, pid)
             g = sh.read(files[1][1][t["m_GameObject"]["m_PathID"]])[0]
             nd = dict(id=pid + 5000000, name=g["m_Name"], parent=parent, pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
-                      scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[], spin=[0, 0, 0], initVel=[0, 0, 0], force=[0, 0, 0], hasBody=False, gravity=False, drag=0, mass=1)
+                      scale=[t["m_LocalScale"][k] for k in "xyz"], mesh="", materials=[], spin=[0, 0, 0], initVel=[0, 0, 0], force=[0, 0, 0], hasBody=False, gravity=False, drag=0, mass=1, hasClick=False, clickAmount=0, clickLength=1, clickSound="", clickVol=1, clickThreshold=0, clickDelay=0, wheeSound="")
             for c in g["m_Component"]["Array"]:
                 co, cv = get(1, c["second"]["m_PathID"])
                 if cv is None: continue
                 if co["cls"] == 33 and ptr(cv["m_Mesh"], 1): nd["mesh"] = export_mesh(*ptr(cv["m_Mesh"], 1))
                 elif co["cls"] == 23: nd["materials"] = [export_material(*ptr(m, 1)) or "" for m in cv["m_Materials"]["Array"]]
                 elif co["cls"] == 54: nd.update(hasBody=True, gravity=bool(cv["m_UseGravity"]), drag=cv["m_Drag"], mass=cv["m_Mass"])
+                elif co["cls"] == 82: nd["wheeSound"] = export_audio(cv["m_audioClip"])
                 elif co["cls"] == 75: nd["force"] = [cv["m_Force"][k] for k in "xyz"]
                 elif co["cls"] == 114:
                     if "rotVector" in cv: nd["spin"] = [cv["rotVector"][k] * cv["magnitude"] for k in "xyz"]
+                    if "increaseAmount" in cv:
+                        cs = crumb(cv["sound"])
+                        nd.update(hasClick=True, clickAmount=cv["increaseAmount"], clickLength=cv["increaseLength"], clickSound=cs[0], clickVol=cs[1], clickThreshold=cv["wheeThreshold"], clickDelay=cv["delayUntilEnabled"])
                     if "initialVelocity" in cv: nd["initVel"] = [cv["initialVelocity"][k] for k in "xyz"]
             out.append(nd)
             for ch in t["m_Children"]["Array"]: walk(ch["m_PathID"], nd["id"])

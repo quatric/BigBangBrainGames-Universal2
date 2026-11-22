@@ -229,6 +229,74 @@ namespace BigBangBrain
 
 		void Do(SceneImport.EggData e) { if (e.actions != null && e.actions.Length > 0) Act(e.actions[Random.Range(0, e.actions.Length)]); }
 
+		// the cookie spins faster for a few seconds each time it is clicked (ConstantRotationIncreaseOnClick)
+		float spinExtra; int clickSounds; AudioSource wheeSrc;
+
+		IEnumerator ClickSpin(int i, GameObject inst)
+		{
+			SceneImport.SharkNode cn = null;
+			foreach (var n in eggs[i].nodes) if (n.hasClick) cn = n;
+			if (cn == null) yield break;
+			Transform ct = null;
+			foreach (var tr in inst.GetComponentsInChildren<Transform>(true)) if (tr.name == cn.name) ct = tr;
+			var motion = ct != null ? ct.GetComponent<SceneMotion>() : null;
+			if (motion == null) yield break;
+			Vector3 axis = motion.spin; float baseMag = axis.magnitude; if (baseMag <= 0f) yield break;
+			axis /= baseMag; spinExtra = 0f;
+			yield return new WaitForSeconds(cn.clickDelay);
+			bool auto = dbg && System.Environment.GetEnvironmentVariable("BBB_CLICK") != null; float autoAt = Time.time + 3f; int autos = 0;
+			while (inst != null)
+			{
+				motion.spin = axis * (baseMag + spinExtra);
+				bool click = Input.GetMouseButtonDown(0) && HitScreen(inst, Input.mousePosition);
+				if (auto && autos < 3 && Time.time > autoAt + autos * 0.5f) { click = true; autos++; }
+				if (click) StartCoroutine(Boost(cn));
+				yield return null;
+			}
+		}
+
+		bool HitScreen(GameObject inst, Vector3 mouse)
+		{
+			var cam = Camera.main; if (cam == null) return false;
+			bool any = false; Rect r = new Rect();
+			foreach (var rd in inst.GetComponentsInChildren<Renderer>())
+			{
+				var b = rd.bounds;
+				for (int k = 0; k < 8; k++)
+				{
+					var c = new Vector3(k % 2 == 0 ? b.min.x : b.max.x, (k / 2) % 2 == 0 ? b.min.y : b.max.y, k < 4 ? b.min.z : b.max.z);
+					var sp = cam.WorldToScreenPoint(c);
+					if (sp.z <= 0) continue;
+					if (!any) { r = new Rect(sp.x, sp.y, 0, 0); any = true; } else r = Rect.MinMaxRect(Mathf.Min(r.xMin, sp.x), Mathf.Min(r.yMin, sp.y), Mathf.Max(r.xMax, sp.x), Mathf.Max(r.yMax, sp.y));
+				}
+			}
+			return any && r.Contains(mouse);
+		}
+
+		IEnumerator Boost(SceneImport.SharkNode cn)
+		{
+			if (clickSounds < 3) { Say(cn.clickSound, cn.clickVol); clickSounds++; }
+			float len = Mathf.Max(0.1f, cn.clickLength), added = 0f;
+			for (float t = 0f; t < len; t += Time.deltaTime)
+			{
+				float d = Time.deltaTime * cn.clickAmount / len; added += d; spinExtra += d;
+				if (spinExtra > cn.clickThreshold && !string.IsNullOrEmpty(cn.wheeSound) && (wheeSrc == null || !wheeSrc.isPlaying))
+				{
+					var c = Resources.Load<AudioClip>(game + "/Scene/snd_" + cn.wheeSound);
+					if (c != null) { if (wheeSrc == null) wheeSrc = gameObject.AddComponent<AudioSource>(); wheeSrc.clip = c; wheeSrc.Play(); }
+				}
+				yield return null;
+			}
+			if (dbg) Debug.Log("CLICKSPIN peak extra=" + spinExtra);
+			while (added > 0f)
+			{
+				float d = Time.deltaTime * cn.clickAmount / len; added -= d; spinExtra -= d;
+				if (added < 0f) spinExtra -= added;
+				yield return null;
+			}
+			clickSounds--;
+		}
+
 		IEnumerator Cookie(int i)
 		{
 			var e = eggs[i];
@@ -240,6 +308,7 @@ namespace BigBangBrain
 				var inst = Spawn(i); eggLive[i] = inst;
 				var t = inst.transform.GetChild(0);
 				t.position = sp.position; t.rotation = sp.rotation; t.localScale = sp.lossyScale;
+				StartCoroutine(ClickSpin(i, inst));
 				cookieOffUntil[i] = Time.time + e.turnOff; Say(e.snd1, e.vol1); Do(e);
 				float k = 0f;
 				Vector3 p0 = sp.position, p1 = goal.position; Quaternion r0 = sp.rotation, r1 = goal.rotation;
