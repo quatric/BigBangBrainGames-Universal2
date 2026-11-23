@@ -216,6 +216,7 @@ namespace BigBangBrain
 
 		void NewGame()
 		{
+			LightningBolt.Pulse("Asteroid Lightning Emitter", 0.6f);
 			Fireworks.Set(false);
 			board = new SudokuBoard(Levels[level]);
 			board.totalDifficulty = TotalDifficulty();

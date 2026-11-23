@@ -163,7 +163,7 @@ Donut: flies off at 100 units a second, once at a time. Test hook: `BBB_EXTRAS=e
 
 ## Score book and Brain Usage (all six games)
 `BrainStats.cs` (Common) ports the original's `HighscoreManager` and `BrainManager`: every finished game adds its score and date to a list of the last 20 and a bonus to the shared "Brain Usage" percentage (PlayerPrefs `BrainUsage`, starts at 1). Bonus formulas are the originals: Sudoku clamp(score x 1e-5, 0.1, 0.15); Echo clamp((score/50000)^0.8, 0.1, 0.15); NovaSweeper win clamp((score/100000)^0.8, 0.1, 0.15) and a flat 0.01 for a loss (a loss is scored by how much was cleared); Reaction clamp((score/150000)^0.8, 0.1, 2); Remembrance clamp((score/50000)^0.8, 0.1, 1.5); Fallacy 5 for the first perfect run of a quiz, otherwise 1e-5.
-`BrainOverlay` shows "Brain Usage: N%" (with the last bonus for ten seconds) at the bottom left and a Scores button that lists the best score and the last 20. Not ported: the original's dialog art, the .Mac publish page, splash and title screens, lightning bolts.
+`BrainOverlay` shows "Brain Usage: N%" (with the last bonus for ten seconds) at the bottom left and a Scores button that lists the best score and the last 20. Not ported: the original's dialog art, the .Mac publish page, splash and title screens.
 
 ## Fireworks and the night fade (win celebration)
 
@@ -172,3 +172,8 @@ Donut: flies off at 100 units a second, once at a time. Test hook: `BBB_EXTRAS=e
 Echo and Fallacy also fade the two sky lights to the night colours over 5 s on the last question and back to day in 1 s on the next game (`NightFade`); the others only get fireworks. Fireworks stop when a new game starts.
 Test hooks: `BBB_EXTRAS=fireworks` (guns on after 1 s, night after 3 s), `FW_SHOT=<prefix>` (12 screenshots from 3 s). `FWSPAWN`/`FWSOUND` log lines with `BBB_EXTRAS` set.
 Not checked: Sudoku, Remembrance, Fallacy win paths by hand (built only; NovaSweeper, Reaction win paths and Echo's hook were run), x86_64.
+
+## Lightning bolts (Reaction, Sudoku)
+
+`extras.bolts` (emitter node, target node, zigs, speed, scale) from the original `LightningBolt`. `LightningBolt.cs` keeps `zigs` glow particles on a jittered line from the emitter to the target (Mathf.PerlinNoise stands in for the original Perlin class). `LightningBolt.Pulse("Asteroid Lightning Emitter", 0.6f)` runs at the start of a Reaction course and a Sudoku game, as in the original. Not ported: the two glow lights at the bolt's ends, the asteroid that the bolt cracks open, and Sudoku's hint bolt (the board here is UI, so there is no 3D cell position to aim at).
+Test hook: `BBB_EXTRAS=bolt` with `BOLT_SHOT=<prefix>`. Seen in Reaction and Sudoku; arm64 only.

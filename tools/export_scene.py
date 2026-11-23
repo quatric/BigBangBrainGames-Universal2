@@ -385,6 +385,15 @@ def main(data, out):
                 sp = ptr(cv["m_Script"], 0); _, sv = get(*sp) if sp else (None, None)
                 if sv and sv.get("m_ClassName") == "NightMaterialFader":
                     extras["night"]["nodes"].append(dict(id=gid, colorName=cv["colorName"], auto=bool(cv["autosetDayColor"]), day=[cv["dayColor"][k] for k in "rgb"], night=[cv["nightColor"][k] for k in "rgb"]))
+    # lightning bolts (Reaction and Sudoku): a particle chain from the emitter node to a target node, re-jittered every frame
+    extras["bolts"] = []
+    for o in lv.objects:
+        if o["cls"] != 114: continue
+        v = lv.read(o)[0]
+        sp = ptr(v["m_Script"], 0); _, sv = get(*sp) if sp else (None, None)
+        if sv and sv.get("m_ClassName") == "LightningBolt" and ptr(v["target"], 0):
+            tg = get(*ptr(v["target"], 0))[1]["m_GameObject"]["m_PathID"]
+            extras["bolts"].append(dict(id=v["m_GameObject"]["m_PathID"], target=tg, zigs=v["zigs"], speed=v["speed"], scale=v["scale"]))
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
     json.dump(dict(nodes=nodes, extras=extras,
                    materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],

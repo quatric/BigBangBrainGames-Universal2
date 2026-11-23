@@ -225,6 +225,7 @@ namespace BigBangBrain
 		{
 			Fireworks.Set(false);
 			if (phase != Phase.Menu && phase != Phase.Over) return;
+			LightningBolt.Pulse("Asteroid Lightning Emitter", 0.6f);
 			startBtn.SetActive(false); startLabel.enabled = false;
 			totalShots = 0; pars = birdies = eagles = 0;
 			levelIndex = 0;

@@ -49,7 +49,8 @@ namespace BigBangBrain
 		[Serializable] public class FwData { public FwShooter[] shooters; public FwPrefab[] lib; }
 		[Serializable] public class NightNode { public int id; public string colorName; public float[] day, night; public bool auto; }
 		[Serializable] public class NightData { public float toNight, toDay; public NightNode[] nodes; }
-		[Serializable] public class Extras { public ReactionAnim[] reactions; public ReactionClip[] rclips; public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; public FwData fw; public NightData night; }
+		[Serializable] public class Extras { public ReactionAnim[] reactions; public ReactionClip[] rclips; public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; public FwData fw; public NightData night; public BoltData[] bolts; }
+		[Serializable] public class BoltData { public int id, target, zigs; public float speed, scale; }
 		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; public Extras extras; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
 		[Serializable] public class SubMesh { public int[] tris; }
@@ -170,6 +171,14 @@ namespace BigBangBrain
 				scene.extras.night.nodes = keep.ToArray();
 				var nf = root.AddComponent<NightFade>(); nf.d = scene.extras.night; nf.lights = lights.ToArray();
 			}
+			if (scene.extras != null && scene.extras.bolts != null)
+				foreach (var b in scene.extras.bolts)
+				{
+					Node bn = System.Array.Find(scene.nodes, x => x.id == b.id);
+					if (bn == null || !bn.hasEm || bn.materials.Length == 0 || !matInfo.ContainsKey(bn.materials[0] ?? "") || !objs.ContainsKey(b.target)) continue;
+					AddParticles(game, objs[b.id], bn, matInfo[bn.materials[0]], pmats);
+					var lb = objs[b.id].AddComponent<LightningBolt>(); lb.target = objs[b.target].transform; lb.zigs = b.zigs; lb.speed = b.speed; lb.scale = b.scale;
+				}
 			if (scene.extras != null) BuildFireworks(game, scene, objs, root.transform, matInfo, pmats);
 			return root;
 		}
