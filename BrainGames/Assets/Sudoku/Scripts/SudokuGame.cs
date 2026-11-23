@@ -216,6 +216,7 @@ namespace BigBangBrain
 
 		void NewGame()
 		{
+			Fireworks.Set(false);
 			board = new SudokuBoard(Levels[level]);
 			board.totalDifficulty = TotalDifficulty();
 			StartBoard("New puzzle (" + Levels[level] + "), #" + board.puzzleNumber);
@@ -330,6 +331,7 @@ namespace BigBangBrain
 			if (record) PlayerPrefs.SetInt("SudokuBestScore", score);
 			PlayerPrefs.SetInt("SudokuSavedAvailable", 0);
 			float bb = BrainStats.Record("Sudoku", score, Mathf.Clamp(score * 1E-05f, 0.1f, 0.15f));
+			Fireworks.Celebrate();
 			bannerText.text = "Solved!  Score " + score;
 			infoText.text = (record ? "New best!  " : "Best: ") + PlayerPrefs.GetInt("SudokuBestScore", 0);
 			SetSol(texSolHappy, "You did it!", 6f);

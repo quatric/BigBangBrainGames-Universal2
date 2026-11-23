@@ -158,6 +158,7 @@ namespace BigBangBrain
 
 		void StartQuiz()
 		{
+			Fireworks.Set(false); NightFade.Set(false);
 			if (phase != Phase.Menu && phase != Phase.Over) return;
 			run = new FallacyRun(data, quizIndex);
 			guidePanel.SetActive(false);
@@ -211,6 +212,7 @@ namespace BigBangBrain
 			bool perfect = PlayerPrefs.GetInt(aced) == 0 && run.correct >= run.RealQuestions;
 			if (perfect) PlayerPrefs.SetInt(aced, 1);
 			float bb = BrainStats.Record("Fallacy", run.score, perfect ? 5f : 1E-05f);
+			Fireworks.Set(true); NightFade.Set(true);
 			questionText.text = "Quiz complete!\n\n" + run.correct + " of " + run.RealQuestions + " correct\nScore " + run.score.ToString("N0") + (record ? "  (new best)" : "") + "\n" + BrainStats.Line(bb)
 				+ "\n\n" + (run.Verdict() == "Good" ? "Congratulations! You can tell the ugly arguments from the beautiful ones." : run.Verdict() == "Indifferent" ? "Not bad. A little more practice with the Fallacy Guide, mortal." : "Well... try again soon, monkey.");
 			for (int i = 0; i < 4; i++) answerObjs[i].SetActive(false);

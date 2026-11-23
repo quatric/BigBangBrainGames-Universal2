@@ -134,6 +134,7 @@ namespace BigBangBrain
 
 		void NewGame()
 		{
+			Fireworks.Set(false);
 			logic = new NovaSweeperLogic(level);
 			gameTime = 0; scored = false; flagCursor = unsureCursor = false;
 			int b; do { b = Random.Range(0, backdrops.Length); } while (backdrops.Length > 1 && b == lastBackdrop);
@@ -232,6 +233,7 @@ namespace BigBangBrain
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
 			float bb = BrainStats.Record("NovaSweeper", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 100000f, 0.8f), 0.1f, 0.15f));
+			Fireworks.Celebrate();
 			bannerText.text = "Cleared!\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");
 			bannerText.enabled = true;
 			SetLuna(texSmile, "Lunatacular!", 8f);

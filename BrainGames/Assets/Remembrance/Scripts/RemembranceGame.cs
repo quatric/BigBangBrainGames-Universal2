@@ -122,6 +122,7 @@ namespace BigBangBrain
 
 		void NewGame()
 		{
+			Fireworks.Set(false);
 			logic = new RemembranceLogic(level);
 			gameTime = 0; hideTimer = 0;
 			if (backdrops.Length > 0) { lastBackdrop = 0; backdrop.texture = backdrops[0]; }
@@ -244,6 +245,7 @@ namespace BigBangBrain
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
 			float bb = BrainStats.Record("Remembrance", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 50000f, 0.8f), 0.1f, 1.5f));
+			Fireworks.Celebrate();
 			bannerText.text = "Remembered!\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");
 			bannerText.enabled = true;
 			SetLuna(texSmile, "Lunatacular!", 8f);

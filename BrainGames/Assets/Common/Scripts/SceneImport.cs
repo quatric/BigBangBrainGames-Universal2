@@ -35,7 +35,21 @@ namespace BigBangBrain
 		[Serializable] public class EggData { public int cgoal; public float outLen, inLen; public string kind, snd1, snd2; public string[] actions; public float vol1, vol2; public float ox, oy, radius, hoverDelay, flyTime, delayUntilEffect, turnOff; public int spawn, goal, parent; public SharkNode[] nodes; }
 		[Serializable] public class ReactionAnim { public string name; public float[] delays; public int[] clips; public string[] text, sounds; }
 		[Serializable] public class ReactionClip { public int id, wrap; public float[] delays; public string[] textures; }
-		[Serializable] public class Extras { public ReactionAnim[] reactions; public ReactionClip[] rclips; public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; }
+		[Serializable] public class FwSpawn { public float[] delay, amount; public int[] prefabs; public bool all; }
+		[Serializable] public class FwRing { public float[] amount, mag, size, energy, color; public float delay; }
+		[Serializable] public class FwNode
+		{
+			public int id, parent, rrAxis; public string name, sound; public string[] materials;
+			public float[] pos, rot, scale, vel; public bool hasEm, hasPa, hasPr, velWorld, hasBody, hasSpawn, detach, unparent, hasRing, toggle;
+			public float velRnd, drag, rrAmt, destroy, stop, soundVol;
+			public FwSpawn spawn; public FwRing ring; public EmitterData em; public AnimatorData pa; public RendererData pr;
+		}
+		[Serializable] public class FwPrefab { public FwNode[] nodes; }
+		[Serializable] public class FwShooter { public int root; public float[] burstDelay, burstAmount, fireDelay; public int[] prefabs; public string whistle; public float whistleVol; }
+		[Serializable] public class FwData { public FwShooter[] shooters; public FwPrefab[] lib; }
+		[Serializable] public class NightNode { public int id; public string colorName; public float[] day, night; public bool auto; }
+		[Serializable] public class NightData { public float toNight, toDay; public NightNode[] nodes; }
+		[Serializable] public class Extras { public ReactionAnim[] reactions; public ReactionClip[] rclips; public bool hasPetri, hasShark; public PetriData petri; public SharkData shark; public EggData[] eggs; public FwData fw; public NightData night; }
 		[Serializable] public class Scene { public Node[] nodes; public Mat[] materials; public Extras extras; }
 		[Serializable] public class MeshData { public string name; public float[] vertices, uv, uv1, normals; public SubMesh[] subs; }
 		[Serializable] public class SubMesh { public int[] tris; }
@@ -149,6 +163,14 @@ namespace BigBangBrain
 				for (int i = 0; i < scene.extras.eggs.Length; i++)
 					ex.eggPrefabs[i] = BuildPrefab(game, "Egg_" + scene.extras.eggs[i].kind, scene.extras.eggs[i].nodes, root.transform, meshes, matInfo, mats);
 			}
+			if (scene.extras != null && scene.extras.night != null && scene.extras.night.nodes != null && scene.extras.night.nodes.Length > 0)
+			{
+				var lights = new List<Light>(); var keep = new List<NightNode>();
+				foreach (var nn in scene.extras.night.nodes) { Light l; if (objs.ContainsKey(nn.id) && (l = objs[nn.id].GetComponent<Light>()) != null) { lights.Add(l); keep.Add(nn); } }
+				scene.extras.night.nodes = keep.ToArray();
+				var nf = root.AddComponent<NightFade>(); nf.d = scene.extras.night; nf.lights = lights.ToArray();
+			}
+			if (scene.extras != null) BuildFireworks(game, scene, objs, root.transform, matInfo, pmats);
 			return root;
 		}
 
@@ -178,6 +200,42 @@ namespace BigBangBrain
 				if (sn.spin != null && (sn.spin[0] != 0 || sn.spin[1] != 0 || sn.spin[2] != 0)) g.AddComponent<SceneMotion>().spin = new Vector3(sn.spin[0], sn.spin[1], sn.spin[2]);
 			}
 			return top;
+		}
+
+		// Fireworks: each exported rocket / burst prefab becomes an inactive template; the shooter on the guns node launches clones of them.
+		static void BuildFireworks(string game, Scene scene, Dictionary<int, GameObject> objs, Transform holder, Dictionary<string, Mat> matInfo, Dictionary<string, Material> pmats)
+		{
+			var fw = scene.extras.fw;
+			if (fw == null || fw.shooters == null || fw.shooters.Length == 0) return;
+			var lib = new GameObject[fw.lib.Length];
+			for (int i = 0; i < lib.Length; i++)
+			{
+				var by = new Dictionary<int, GameObject>();
+				foreach (var n in fw.lib[i].nodes)
+				{
+					var g = new GameObject(n.name); by[n.id] = g;
+					if (n.parent == 0) { g.transform.SetParent(holder, false); lib[i] = g; g.SetActive(false); }
+					else g.transform.SetParent(by[n.parent].transform, false);
+					g.transform.localPosition = new Vector3(n.pos[0], n.pos[1], n.pos[2]);
+					g.transform.localRotation = new Quaternion(n.rot[0], n.rot[1], n.rot[2], n.rot[3]);
+					g.transform.localScale = new Vector3(n.scale[0], n.scale[1], n.scale[2]);
+					if (n.hasEm && n.materials.Length > 0 && matInfo.ContainsKey(n.materials[0] ?? ""))
+					{
+						AddParticles(game, g, new Node { em = n.em, pa = n.pa, pr = n.pr }, matInfo[n.materials[0]], pmats);
+						var ps = g.GetComponent<ParticleSystem>();
+						var m = ps.main; m.prewarm = false; if (n.pa.autodestruct) m.stopAction = ParticleSystemStopAction.Destroy;
+						if (n.hasRing) { var e = ps.emission; e.enabled = false; var v = ps.velocityOverLifetime; v.enabled = false; var sh = ps.shape; sh.enabled = false; }
+						if (!n.em.emit && !n.hasRing) ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+					}
+					var part = g.AddComponent<FwPart>(); part.d = n; part.lib = lib; part.game = game;
+				}
+			}
+			foreach (var sd in fw.shooters)
+			{
+				if (!objs.ContainsKey(sd.root)) continue;
+				var f = objs[sd.root].AddComponent<Fireworks>();
+				f.d = sd; f.lib = lib; f.game = game;
+			}
 		}
 
 		static Color Unpack(long v) { return new Color(((v >> 24) & 255) / 255f, ((v >> 16) & 255) / 255f, ((v >> 8) & 255) / 255f, (v & 255) / 255f); }

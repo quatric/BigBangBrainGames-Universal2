@@ -179,6 +179,7 @@ namespace BigBangBrain
 
 		void NewGame()
 		{
+			Fireworks.Set(false); NightFade.Set(false);
 			StopAllCoroutines();
 			bannerText.enabled = false;
 			score = 0; leg = 0; gameOver = false; awaitingInput = false;
@@ -234,6 +235,7 @@ namespace BigBangBrain
 			if (record) { bestScore = score; PlayerPrefs.SetInt("EchoBest", score); }
 			PlayerPrefs.Save();
 			float bb = BrainStats.Record("Echo", score, Mathf.Clamp(Mathf.Pow(score / 50000f, 0.8f), 0.1f, 0.15f));
+			Fireworks.Set(true); NightFade.Set(true);
 			Banner("Score " + score.ToString("N0") + (record ? "  (new best)" : ""), 0f);
 			Say("That's a wrap!", texSmile, 20f); Voice("thatsawrap_cosmos2");
 			RefreshLabels();

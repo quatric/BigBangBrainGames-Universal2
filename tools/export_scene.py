@@ -98,6 +98,14 @@ def main(data, out):
     # transforms by game object
     tf = {}
     lv_by = files[0][1]
+    def pr_data(cv): return dict(stretch=bool(cv["m_StretchParticles"]), maxSize=cv["m_MaxParticleSize"], tx=cv["UV Animation"]["x Tile"], ty=cv["UV Animation"]["y Tile"], cycles=cv["UV Animation"]["cycles"])
+    def em_data(cv): return dict(emit=bool(cv["m_Emit"]), minSize=cv["minSize"], maxSize=cv["maxSize"], minEnergy=cv["minEnergy"], maxEnergy=cv["maxEnergy"],
+                                 minEmission=cv["minEmission"], maxEmission=cv["maxEmission"], world=[cv["worldVelocity"][k] for k in "xyz"], local=[cv["localVelocity"][k] for k in "xyz"],
+                                 rnd=[cv["rndVelocity"][k] for k in "xyz"], tangent=[cv["tangentVelocity"][k] for k in "xyz"], simWorld=bool(cv["Simulate in Worldspace?"]),
+                                 oneShot=bool(cv["m_OneShot"]), ellipsoid=[cv["m_Ellipsoid"][k] for k in "xyz"], minRange=cv["m_MinEmitterRange"])
+    def pa_data(cv): return dict(animColor=bool(cv["Does Animate Color?"]), colors=[cv["colorAnimation[%d]" % i]["rgba"] for i in range(5)],
+                                 sizeGrow=cv["sizeGrow"], rnd=[cv["rndForce"][k] for k in "xyz"], force=[cv["force"][k] for k in "xyz"], damping=cv["damping"],
+                                 autodestruct=bool(cv["autodestruct"]), rotAxis=[cv["localRotationAxis"][k] for k in "xyz"])
     for o in lv.objects:
         if o["cls"] == 4:
             v = lv.read(o)[0]; tf[v["m_GameObject"]["m_PathID"]] = (o["id"], v)
@@ -124,16 +132,11 @@ def main(data, out):
                                       orthoSize=cv["orthographic size"], clear=cv["m_ClearFlags"], color=[cv["m_BackGroundColor"][k] for k in "rgba"])
             elif co["cls"] == 26:   # particle renderer
                 node["materials"] = [export_material(*ptr(m)) if ptr(m) else None for m in cv["m_Materials"]["Array"]]
-                node["pr"] = dict(stretch=bool(cv["m_StretchParticles"]), maxSize=cv["m_MaxParticleSize"], tx=cv["UV Animation"]["x Tile"], ty=cv["UV Animation"]["y Tile"], cycles=cv["UV Animation"]["cycles"])
+                node["pr"] = pr_data(cv)
             elif co["cls"] == 15:   # ellipsoid emitter
-                node["em"] = dict(emit=bool(cv["m_Emit"]), minSize=cv["minSize"], maxSize=cv["maxSize"], minEnergy=cv["minEnergy"], maxEnergy=cv["maxEnergy"],
-                                  minEmission=cv["minEmission"], maxEmission=cv["maxEmission"], world=[cv["worldVelocity"][k] for k in "xyz"], local=[cv["localVelocity"][k] for k in "xyz"],
-                                  rnd=[cv["rndVelocity"][k] for k in "xyz"], tangent=[cv["tangentVelocity"][k] for k in "xyz"], simWorld=bool(cv["Simulate in Worldspace?"]),
-                                  oneShot=bool(cv["m_OneShot"]), ellipsoid=[cv["m_Ellipsoid"][k] for k in "xyz"], minRange=cv["m_MinEmitterRange"])
+                node["em"] = em_data(cv)
             elif co["cls"] == 12:   # particle animator
-                node["pa"] = dict(animColor=bool(cv["Does Animate Color?"]), colors=[cv["colorAnimation[%d]" % i]["rgba"] for i in range(5)],
-                                  sizeGrow=cv["sizeGrow"], rnd=[cv["rndForce"][k] for k in "xyz"], force=[cv["force"][k] for k in "xyz"], damping=cv["damping"],
-                                  autodestruct=bool(cv["autodestruct"]), rotAxis=[cv["localRotationAxis"][k] for k in "xyz"])
+                node["pa"] = pa_data(cv)
             elif co["cls"] == 114:  # the few scenery scripts that move things
                 sp = ptr(cv["m_Script"], 0)
                 so, sv = get(*sp) if sp else (None, None)
@@ -199,11 +202,20 @@ def main(data, out):
         q = ptr(p_, 1) if p_ else None
         if not q: return ""
         o, v = get(*q)
-        if not v or "audio data" not in v or not bytes(v["audio data"]).startswith(b"OggS"): return ""
+        if not v or "audio data" not in v: return ""
+        raw = bytes(v["audio data"]); ogg = raw.startswith(b"OggS")
+        if not ogg and v.get("m_Format") != 2: return ""
         stem = re.sub(r"[^A-Za-z0-9_-]+", "_", v["m_Name"]).strip("_") or "clip%d" % q[1]
         if stem not in audio:
             os.makedirs(os.path.join(out, "audio"), exist_ok=True)
-            open(os.path.join(out, "audio", stem + ".ogg"), "wb").write(bytes(v["audio data"]))
+            if ogg: open(os.path.join(out, "audio", stem + ".ogg"), "wb").write(raw)
+            else:   # raw 16-bit mono PCM (the whistles, the burst): keep whichever byte order is smoother, and wrap it as a WAV
+                n = len(raw) // 2
+                def rough(fmt): return sum(abs(a - b) for a, b in zip(struct.unpack(fmt % n, raw[:n * 2])[:2000], struct.unpack(fmt % n, raw[:n * 2])[1:2001]))
+                big = rough(">%dh") < rough("<%dh")
+                pcm = struct.pack("<%dh" % n, *struct.unpack((">%dh" if big else "<%dh") % n, raw[:n * 2]))
+                fr = v["m_Frequency"]
+                open(os.path.join(out, "audio", stem + ".wav"), "wb").write(b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, fr, fr * 2, 2, 16) + b"data" + struct.pack("<I", len(pcm)) + pcm)
             audio[stem] = 1
         return stem
     def crumb(c):
@@ -300,6 +312,79 @@ def main(data, out):
         reactions.append(dict(name=gname, delays=list(v["delays"]["Array"]), clips=cl, text=list(v["textToDisplay"]["Array"]),
                               sounds=[export_audio(a) for a in v["sounds"]["Array"]]))
     extras["reactions"] = reactions; extras["rclips"] = list(rclips.values())
+    # fireworks: the shooter in the scene and the rocket / burst prefabs it launches (prefabs live in sharedassets)
+    fwlib, fwidx = [], {}
+    def rng(r): return [r["min"], r["max"]]
+    def fw_prefab(gpid):
+        if gpid in fwidx: return fwidx[gpid]
+        idx = len(fwlib); fwidx[gpid] = idx; fwlib.append(None)
+        _, g = get(1, gpid)
+        troot = next(c["second"]["m_PathID"] for c in g["m_Component"]["Array"] if get(1, c["second"]["m_PathID"])[0]["cls"] == 4)
+        out = []
+        def walk(pid, parent):
+            _, t = get(1, pid)
+            _, gg = get(1, t["m_GameObject"]["m_PathID"])
+            nd = dict(id=pid + 5000000, parent=parent, name=gg["m_Name"], pos=[t["m_LocalPosition"][k] for k in "xyz"], rot=[t["m_LocalRotation"][k] for k in "xyzw"],
+                      scale=[t["m_LocalScale"][k] for k in "xyz"], materials=[], hasEm=False, hasPa=False, hasPr=False, vel=[0, 0, 0], velWorld=False, velRnd=0,
+                      hasBody=False, drag=0, hasSpawn=False, spawn=dict(delay=[0, 0], amount=[0, 0], prefabs=[], all=False), destroy=-1.0, detach=False, rrAxis=-1, rrAmt=0,
+                      stop=-1.0, unparent=False, hasRing=False, ring=dict(amount=[0, 0], mag=[0, 0], size=[0, 0], energy=[0, 0], color=[1, 1, 1, 1], delay=0), toggle=False, sound="", soundVol=1)
+            have = set()
+            for c in gg["m_Component"]["Array"]:
+                co, cv = get(1, c["second"]["m_PathID"])
+                if cv is None: continue
+                have.add(co["cls"])
+                if co["cls"] == 26:
+                    nd["materials"] = [export_material(*ptr(m, 1)) or "" if ptr(m, 1) else "" for m in cv["m_Materials"]["Array"]]; nd["pr"] = pr_data(cv)
+                elif co["cls"] == 15: nd["em"] = em_data(cv)
+                elif co["cls"] == 12: nd["pa"] = pa_data(cv)
+                elif co["cls"] == 54: nd.update(hasBody=True, drag=cv["m_Drag"])
+                elif co["cls"] == 82: nd.update(sound=export_audio(cv["m_audioClip"]), soundVol=cv["m_Volume"])
+                elif co["cls"] == 114:
+                    sp = ptr(cv["m_Script"], 1); _, sv = get(*sp) if sp else (None, None)
+                    cn = sv.get("m_ClassName") if sv else None
+                    if cn == "InitialVelocity": nd.update(vel=[cv["initialVelocity"][k] for k in "xyz"], velWorld=bool(cv["worldSpace"]), velRnd=cv["translationalMagnitudeRandomizationPercentage"])
+                    elif cn == "InstantiateSetOfRandomAfterDelay":
+                        nd.update(hasSpawn=True, spawn=dict(delay=rng(cv["delay"]), amount=rng(cv["amount"]), all=bool(cv["allAtOnce"]),
+                                  prefabs=[fw_prefab(ptr(q, 1)[1]) for q in cv["prefabs"]["Array"] if ptr(q, 1)]))
+                    elif cn == "DestroyAfterDelay": nd.update(destroy=cv["delay"], detach=bool(cv["detachChildren"]))
+                    elif cn == "RandomRotationAtStart": nd.update(rrAxis=cv["axisToRandomize"], rrAmt=cv["randomizationAmount"])
+                    elif cn == "StopEmittingParticleAfterDelay": nd["stop"] = cv["delay"]
+                    elif cn == "UnparentAtStart": nd["unparent"] = True
+                    elif cn == "EmitRingOfExpandingParticles":
+                        nd.update(hasRing=True, ring=dict(amount=rng(cv["amount"]), mag=rng(cv["magnitudeOfExpansion"]), size=rng(cv["size"]), energy=rng(cv["energy"]),
+                                  color=[cv["color"][k] for k in "rgba"], delay=cv["initialDelay"]))
+                    elif cn == "EffectToggleActiveParticleReceiver": nd["toggle"] = True
+            nd["hasEm"] = nd["hasPa"] = nd["hasPr"] = {12, 15, 26} <= have
+            out.append(nd)
+            for ch in t["m_Children"]["Array"]: walk(ch["m_PathID"], nd["id"])
+        walk(troot, 0)
+        fwlib[idx] = dict(nodes=out)
+        return idx
+    shooters = []
+    for o in lv.objects:
+        if o["cls"] != 114: continue
+        v = lv.read(o)[0]
+        sp = ptr(v["m_Script"], 0)
+        so, sv = get(*sp) if sp else (None, None)
+        if not sv or sv.get("m_ClassName") != "FireworksShooter": continue
+        shooters.append(dict(root=v["m_GameObject"]["m_PathID"], burstDelay=rng(v["delayBetweenBurst"]), burstAmount=rng(v["amountPerBurst"]), fireDelay=rng(v["delayBetweenFire"]),
+                             whistle=export_audio(v["whistleSound"]), whistleVol=v["whistleVolume"], prefabs=[fw_prefab(ptr(q, 0)[1]) for q in v["prefabs"]["Array"] if ptr(q, 0)]))
+    extras["fw"] = dict(shooters=shooters, lib=fwlib)
+    # Echo only: on a win the sky lights fade to a night colour (NightMaterialFader), and back to day for the next game
+    extras["night"] = dict(toNight=5.0, toDay=1.0, nodes=[])
+    for o in lv.objects:
+        if o["cls"] != 114: continue
+        v = lv.read(o)[0]
+        if "nightObjects" not in v: continue
+        extras["night"]["toNight"], extras["night"]["toDay"] = v["fadeOutToNightSpeed"], v["fadeInToDaySpeed"]
+        for q in v["nightObjects"]["Array"]:
+            gid = ptr(q, 0)[1]
+            for c in lv.read(lv_by[gid])[0]["m_Component"]["Array"]:
+                co, cv = get(0, c["second"]["m_PathID"])
+                if co["cls"] != 114: continue
+                sp = ptr(cv["m_Script"], 0); _, sv = get(*sp) if sp else (None, None)
+                if sv and sv.get("m_ClassName") == "NightMaterialFader":
+                    extras["night"]["nodes"].append(dict(id=gid, colorName=cv["colorName"], auto=bool(cv["autosetDayColor"]), day=[cv["dayColor"][k] for k in "rgb"], night=[cv["nightColor"][k] for k in "rgb"]))
     # lists, not dictionaries, so that Unity's JsonUtility can read the file
     json.dump(dict(nodes=nodes, extras=extras,
                    materials=[dict({kk: vv for kk, vv in m.items() if kk != "textures"}, id=k, texture=m["texture"] or "") for k, m in materials.items()],

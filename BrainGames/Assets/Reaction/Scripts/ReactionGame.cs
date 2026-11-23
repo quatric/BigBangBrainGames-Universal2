@@ -223,6 +223,7 @@ namespace BigBangBrain
 
 		void StartCourse()
 		{
+			Fireworks.Set(false);
 			if (phase != Phase.Menu && phase != Phase.Over) return;
 			startBtn.SetActive(false); startLabel.enabled = false;
 			totalShots = 0; pars = birdies = eagles = 0;
@@ -344,6 +345,7 @@ namespace BigBangBrain
 			bool record = lastScore > best;
 			if (record) { PlayerPrefs.SetInt(key, lastScore); PlayerPrefs.Save(); }
 			float bb = BrainStats.Record("Reaction", lastScore, Mathf.Clamp(Mathf.Pow(lastScore / 150000f, 0.8f), 0.1f, 2f));
+			Fireworks.Celebrate();
 			level = null;
 			for (int i = 0; i < pieces.Length; i++) pieces[i].enabled = false;
 			bannerText.text = course.name + " complete!\n" + totalShots + " shots (par " + course.Par + ")\nScore " + lastScore.ToString("N0") + (record ? "  (new best)" : "");
